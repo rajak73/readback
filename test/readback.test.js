@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { deflateRawSync, crc32 } from 'node:zlib';
+import { openZip, makeZip } from '../src/zip.js';
+import { readBook, fromText, toEpub, toText } from '../src/book.js';
+import { sentences, words, numbers, root } from '../src/words.js';
+import { align, split } from '../src/align.js';
+import { examine, nameTable, namesIn } from '../src/checks.js';
+import { review, translateBook, withStore } from '../src/run.js';
+import { llmEngine } from '../src/engine-llm.js';
+import { page } from '../src/page.js';
+
+const bytes = (s) => new TextEncoder().encode(s);
+// A made-up book: 60 short paragraphs built from a small stock, with an exact translation and an exact reading back.
+const WHO = [['Mary', 'Mary'], ['Thomas', 'Thomas'], ['Helen', 'Helen'], ['Arthur', 'Arthur'], ['Louise', 'Louise']];
+const DID = [['opened the old door', 'ouvrit la vieille porte'], ['closed the window', 'ferma la fenêtre'], ['walked to the river', 'marcha vers la rivière'], ['lost the silver key', 'perdit la clé en argent'], ['found a red letter', 'trouva une lettre rouge'], ['sold the white horse', 'vendit le cheval blanc'], ['climbed the high tower', 'monta dans la haute tour']];
+const WHEN = [['in the morning', 'le matin'], ['before the storm', 'avant la tempête'], ['with great care', 'avec grand soin'], ['near the church', 'près de l’église'], ['during the winter', 'pendant l’hiver'], ['for the last time', 'pour la dernière fois']];
+const THEN = [['The dog did not bark.', 'Le chien n’aboya pas.'], ['The soldiers waited three days.', 'Les soldats attendirent trois jours.'], ['Nobody saw the lamp fall.', 'Personne ne vit tomber la lampe.'], ['A cold wind came from the mountains.', 'Un vent froid venait des montagnes.']];
+const THING = 'garden/jardin roof/toit candle/bougie bridge/pont hill/colline carpet/tapis mirror/miroir ladder/échelle basket/panier shirt/chemise kettle/bouilloire stable/écurie'.split(' ').map((x) => x.split('/'));
+const LOOK = 'small/petit dirty/sale empty/vide broken/cassé strange/étrange'.split(' ').map((x) => x.split('/'));
+function book() {
+  const en = []; const fr = [];
+  for (let i = 0; i < 60; i++) {
+    const [w, d, t, x, n, l] = [WHO[i % 5], DID[i % 7], WHEN[i % 6], THEN[i % 4], THING[i % 12], LOOK[(i * 3 + 1) % 5]];
+    en.push([`${w[0]} ${d[0]} ${t[0]}.`, x[0], `The ${n[0]} looked ${l[0]}.`]); fr.push([`${w[1]} ${d[1]} ${t[1]}.`, x[1], `Ce ${n[1]} semblait ${l[1]}.`]);
+  }
+  return { en: [{ title: 'One', paras: en }], fr: [{ title: 'Un', paras: fr }] };
+}
+const readBackOf = () => { const b = book(); const m = new Map(); b.fr[0].paras.flat().forEach((s, i) => m.set(s, b.en[0].paras.flat()[i])); return m; };
+const asBook = (c) => ({ title: 'T', chapters: c.map((x) => ({ title: x.title, front: false, paras: x.paras.map((p) => p.join(' ')).filter(Boolean) })) });
+/** Changes one line, reads it back as `back`, and returns the row it lands on. */
+function change(i, k, fr, back) {
+  const b = book(); const m = readBackOf(); const was = b.fr[0].paras[i][k]; if (fr) m.set(fr, back);
+  if (fr === null) b.fr[0].paras[i].splice(k, 1); else b.fr[0].paras[i][k] = fr;
+  const found = examine(align(b.en, b.fr, b.fr.map((c) => ({ paras: c.paras.map((p) => p.map((s) => m.get(s))) }))));
+  return { found, was, row: found.rows.find((r) => r.a[0] === b.en[0].paras[i][k] && r.para === i), kinds: (r) => r.reasons.map((x) => x.kind) };
+}
+
+test('sentences are parted at their ends and not at titles or initials', () => {
+  assert.deepEqual(sentences('Mr. Hyde ran. “Stop!” cried Dr. J. Lanyon. He did not.'), ['Mr. Hyde ran.', '“Stop!” cried Dr. J. Lanyon.', 'He did not.']);
+  assert.deepEqual(sentences('« Où est-il ? » demanda-t-elle. Personne ne répondit… Le vent tomba.'), ['« Où est-il ? » demanda-t-elle.', 'Personne ne répondit…', 'Le vent tomba.']);
+});
+test('French small words are parted from the word they lean on', () => {
+  assert.deepEqual(words('L’homme n’a qu’une clé').map((x) => x.w), ['L’', 'homme', 'n’', 'a', 'qu’', 'une', 'clé']);
+  assert.deepEqual(words("She didn't take Tom's hat").map((x) => x.w), ['She', "didn't", 'take', 'Tom', 'hat']);
+});
+test('forms of one word share a root', () => { assert.equal(root('walked'), root('walking')); assert.equal(root('went'), root('goes')); assert.notEqual(root('left'), root('right')); });
+test('numbers are read in figures and in English words', () => {
+  assert.deepEqual(numbers('twenty-one men and 1,250 horses'), [21, 1250]); assert.deepEqual(numbers('two hundred and fifty'), [250]);
+  assert.deepEqual(numbers('forty millions of miles'), [40e6]); assert.deepEqual(numbers('several thousand in the 19th century'), []);
+  assert.deepEqual(numbers('1 250 hommes et 3.500 chevaux', false), [1250, 3500]);
+});
+test('a text file keeps wrapped paragraphs whole and finds chapters', () => {
+  const c = fromText('A Book\n\n\nCHAPTER I\n\nIt was a dark\nnight.\n\nIl arriva.\n\nII\n\nTHE ROAD\n\nI went out.\n');
+  assert.deepEqual(c.map((x) => [x.title, x.paras, x.front]), [['Before the first chapter', ['A Book'], true], ['CHAPTER I', ['It was a dark night.', 'Il arriva.'], false], ['II. THE ROAD', ['I went out.'], false]]);
+});
+test('a Word file is read, with struck-out text left out', async () => {
+  const xml = '<w:document><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Start</w:t></w:r></w:p><w:p w:rsidR="1"><w:r><w:t xml:space="preserve">She said </w:t></w:r><w:del><w:r><w:delText>no</w:delText></w:r></w:del><w:ins><w:r><w:t>yes &amp; left.</w:t></w:r></w:ins></w:p><w:p/></w:body></w:document>';
+  const b = await readBook(makeZip([['word/document.xml', xml]]), 'my book.docx');
+  assert.equal(b.title, 'my book'); assert.deepEqual(b.chapters, [{ title: 'Start', paras: ['She said yes & left.'], front: false }]);
+});
+test('an e-book written here reads back the same', async () => {
+  const b = { title: 'Élan & co', chapters: [{ title: 'Un', paras: ['« Oui », dit-elle.', '1 < 2'], front: false }, { title: 'Deux', paras: ['Fin.'], front: false }] };
+  assert.deepEqual(await readBook(toEpub(b, 'fr'), 'x.epub'), b); assert.match(toText(b), /# Deux\n\nFin\./);
+});
+test('packed zip files open, and damaged or strange ones say so', async () => {
+  const data = bytes('hello '.repeat(50)); const packed = deflateRawSync(data); const z = Buffer.from(makeZip([['a.txt', 'x'.repeat(packed.length)]]));
+  const at = z.indexOf('xxx'); packed.copy(z, at); const dir = z.indexOf(Buffer.from([0x50, 0x4b, 1, 2])); z.writeUInt16LE(8, 8); z.writeUInt16LE(8, dir + 10); z.writeUInt32LE(crc32(data), dir + 16);
+  assert.equal(await openZip(new Uint8Array(z)).text('a.txt'), 'hello '.repeat(50));
+  assert.throws(() => openZip(bytes('not a zip at all, sorry about that')), /damaged/); await assert.rejects(readBook(bytes('x'), 'book.pdf'), /cannot be read yet/);
+});
+test('a true translation is matched line for line, with and without a reading back', () => {
+  const b = book(); const m = readBackOf(); const back = b.fr.map((c) => ({ paras: c.paras.map((p) => p.map((s) => m.get(s))) }));
+  for (const r of [align(b.en, b.fr, back), align(b.en, b.fr)]) { assert.equal(r.rows.length, 180); assert.ok(r.rows.every((x) => x.a.length === 1 && x.b.length === 1)); }
+  assert.ok(examine(align(b.en, b.fr, back)).rows.every((r) => r.chance < 0.1));
+});
+test('the book itself teaches which words belong together', () => { const b = book(); const { links } = align(b.en, b.fr); assert.equal(links.get(root('garden'))[0].b, root('jardin')); assert.equal(links.get(root('mirror'))[0].b, root('miroir')); });
+test('a sentence left out is found', () => { const { row, kinds } = change(20, 1, null); assert.deepEqual(row.b, []); assert.deepEqual(kinds(row), ['missing']); assert.ok(row.chance > 0.5); });
+test('a paragraph left out is found', () => { const b = book(); b.fr[0].paras.splice(30, 1); const r = examine(align(b.en, b.fr)).rows.filter((x) => !x.b.length); assert.equal(r.length, 3); assert.ok(r.every((x) => x.para === 30 && x.whole)); });
+test('a sentence that was put in is found', () => { const b = book(); b.fr[0].paras[12].push('Un éléphant vert dansait sur le toit du musée.'); const r = examine(align(b.en, b.fr)).rows.filter((x) => !x.a.length); assert.equal(r.length, 1); assert.match(r[0].b[0], /éléphant/); });
+test('a changed name, number, "not" and opposite are named in plain words', () => {
+  const b = book().fr[0].paras; const has = (r, k) => r.reasons.find((x) => x.kind === k)?.say;
+  const swapped = book(); swapped.en[0].paras.push(['We saw Helen and Mary.'], ['Then Helen met Mary.']); swapped.fr[0].paras.push(['Nous vîmes Helen et Mary.'], ['Puis Helen rencontra Mary.']); swapped.fr[0].paras[10][0] = b[10][0].replace('Mary', 'Helen');
+  assert.match(has(examine(align(swapped.en, swapped.fr)).rows.find((r) => r.para === 10), 'name'), /“Mary”.*“Helen”/);
+  assert.match(has(change(9, 1, 'Les soldats attendirent huit jours.', 'The soldiers waited eight days.').row, 'number'), /has 3\..*has 8\./);
+  assert.match(has(change(8, 1, 'Le chien aboya.', 'The dog barked.').row, 'not'), /“not”/);
+  assert.match(has(change(7, 0, 'Helen ferma la vieille porte avant la tempête.', 'Helen closed the old door before the storm.').row, 'opposite'), /“opened”.*“closed”/);
+});
+test('a line left in the first language is found', () => { const { found } = change(15, 1, 'A cold wind came from the mountains.', 'A cold wind came from the mountains.'); const r = found.rows.find((x) => x.b[0] === 'A cold wind came from the mountains.'); assert.equal(r.reasons[0].kind, 'untranslated'); });
+test('a wrong word shows in the marks', () => { const { row } = change(6, 2, 'Ce chapeau semblait cassé.', 'The hat looked broken.'); assert.ok(row.lost.includes('mirror')); assert.ok(row.extra.includes('hat')); });
+test('the word list is checked', () => { const b = book(); const f = examine(align(b.en, b.fr), { glossary: [{ from: 'tower', to: 'donjon' }] }); assert.ok(f.rows.filter((r) => /tower/.test(r.a[0])).every((r) => r.reasons.some((x) => x.kind === 'term'))); });
+test('names are listed with every form they take', () => {
+  const b = book(); b.fr[0].paras[4][0] = b.fr[0].paras[4][0].replace('Louise', 'Louisa'); b.en[0].paras.push(['We saw Louise and Mary.'], ['Then Louise met Mary.']); b.fr[0].paras.push(['Nous vîmes Louise et Mary.'], ['Puis Louise rencontra Mary.']);
+  assert.ok(namesIn(b.en[0].paras.flat()).has('louise')); const t = nameTable(align(b.en, b.fr)).find((x) => x.word === 'Louise'); assert.equal(t.lines, 14); assert.deepEqual(t.forms.map(([w]) => w), ['Louise', 'louisa']);
+});
+
+const fake = (over = {}) => { const m = readBackOf(); return { name: 'fake', translate: async (t) => t.map((x) => m.get(x) ?? x), ...over }; };
+test('the whole check gives a list, and lines missing in a row are one spot', async () => {
+  const b = book(); const t = asBook(b.fr); t.chapters[0].paras.splice(20, 3); const r = await review(asBook(b.en), t, { from: 'en', to: 'fr', engine: fake() });
+  assert.equal(r.about.lines, 180); assert.equal(r.list[0].side, 'missing'); assert.equal(r.list[0].rows.length, 9); assert.equal(r.list.filter((s) => s.side === 'missing').length, 1);
+});
+test('what a model finds comes first, and a line it gave no answer for is said so', async () => {
+  const b = book(); const judge = { name: 'm', judge: async (pairs) => ({ problems: pairs.map((_, i) => (i === 50 ? 'It says hat, not horse.' : null)), unread: [3] }) };
+  const r = await review(asBook(b.en), asBook(b.fr), { from: 'en', to: 'fr', engine: fake(), judge });
+  assert.deepEqual(r.list.map((s) => r.rows[s.rows[0]].why[0]), ['It says hat, not horse.', 'The AI model gave no answer for this line.']); assert.equal(r.about.judged, 179); assert.equal(r.about.unread, 1);
+});
+test('finished lines are not translated twice', async () => { const store = new Map(); let n = 0; const work = async (p) => { n += p.length; return p.map((x) => x.toUpperCase()); }; await withStore(['a', 'b', 'a'], store, 't', work); assert.deepEqual(await withStore(['b', 'c'], store, 't', work), ['B', 'C']); assert.equal(n, 3); });
+
+/** A stand-in for a provider's server. `answer` gets the numbered lines. */
+function server(answer, seen = []) {
+  return async (url, { headers, body }) => { const b = JSON.parse(body); seen.push({ url, headers, b }); const text = b.messages.at(-1).content; const lines = [...text.matchAll(/^\[(\d+)\] ([\s\S]*?)(?=\n\n\[\d+\] |$(?![\s\S]))/gm)].map((m) => ({ id: Number(m[1]), text: m[2] })); const r = answer(lines, seen.length, b); return new Response(typeof r === 'number' ? 'busy' : JSON.stringify(r), { status: typeof r === 'number' ? r : 200 }); };
+}
+const claude = (lines, stop = 'end_turn') => ({ stop_reason: stop, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: JSON.stringify({ lines }) }], usage: { input_tokens: 10, output_tokens: 5 } });
+test('Anthropic: a dropped line is asked for again, and a busy server is tried again', async () => {
+  const seen = []; const e = llmEngine({ key: 'k', pause: 1, fetcher: server((l, n) => (n === 1 ? 529 : claude(l.filter((x) => n !== 2 || x.id !== 2).map((x) => ({ id: x.id, text: `<${x.text}>` })))), seen) });
+  assert.deepEqual(await e.translate(['a', 'b', 'c'], { from: 'fr', to: 'en' }), ['<a>', '<b>', '<c>']); assert.equal(seen.length, 3);
+  assert.equal(seen[0].headers['x-api-key'], 'k'); assert.equal(seen[0].b.output_config.format.type, 'json_schema'); assert.deepEqual(e.used, [20, 10]); assert.ok(!JSON.stringify(seen[0].b).includes('"k"'));
+});
+test('a line that never comes back stays empty, so the check reports it as missing', async () => { const e = llmEngine({ key: 'k', pause: 1, fetcher: server((l) => claude(l.filter((x) => x.text !== 'b').map((x) => ({ id: x.id, text: 'ok' })))) }); assert.deepEqual(await e.translate(['a', 'b'], { from: 'fr', to: 'en' }), ['ok', '']); });
+test('a model that declines or is cut off is not taken for "no mistakes"', async () => {
+  const e = llmEngine({ key: 'k', pause: 1, fetcher: server(() => claude([], 'refusal')) }); const r = await e.judge([['a', 'b'], ['c', 'd']], { from: 'en', to: 'fr' }); assert.deepEqual(r.unread.sort(), [0, 1]);
+  const ok = llmEngine({ key: 'k', pause: 1, fetcher: server(() => claude([{ id: 2, problem: 'wrong' }])) }); assert.deepEqual(await ok.judge([['a', 'b'], ['c', 'd']], { from: 'en', to: 'fr' }), { problems: [null, 'wrong'], unread: [] });
+});
+test('other providers work through the common form, and a bad key is said plainly', async () => {
+  const seen = []; const e = llmEngine({ provider: 'compatible', base: 'http://localhost:1/v1/', model: 'm', key: '', pause: 1, fetcher: server((l) => ({ choices: [{ finish_reason: 'stop', message: { content: `\`\`\`json\n${JSON.stringify({ lines: l.map((x) => ({ id: x.id, text: 'x' })) })}\n\`\`\`` } }] }), seen) });
+  assert.deepEqual(await e.translate(['a'], { from: 'fr', to: 'en' }), ['x']); assert.equal(seen[0].url, 'http://localhost:1/v1/chat/completions');
+  await assert.rejects(llmEngine({ key: 'bad', pause: 1, fetcher: server(() => 401) }).translate(['a'], { from: 'fr', to: 'en' }), /key was not accepted/); assert.throws(() => llmEngine({}), /ANTHROPIC_API_KEY/);
+});
+test('translating keeps chapters and uses the word list', async () => {
+  const src = { title: 'T', chapters: [{ title: 'A', paras: ['We saw Mary.', 'Then Mary left.'], front: false }] }; const seen = [];
+  const engine = llmEngine({ key: 'k', pause: 1, fetcher: server((l) => claude(l.map((x) => ({ id: x.id, text: x.text === 'Mary' ? 'Marie' : `fr:${x.text}` }))), seen) });
+  const r = await translateBook(src, { engine, from: 'en', to: 'fr' }); assert.deepEqual(r.glossary, [{ from: 'Mary', to: 'Marie' }]); assert.deepEqual(r.book.chapters[0], { title: 'fr:A', paras: ['fr:We saw Mary.', 'fr:Then Mary left.'], front: false }); assert.match(seen.at(-1).b.messages[0].content, /Mary = Marie/);
+});
+test('text from a book cannot run as code in the report', () => { const html = page({ data: { x: '</script><script>alert(1)</script>' } }); assert.ok(!html.includes('</script><script>alert(1)')); assert.equal((html.match(/<\/script>/g) ?? []).length, 2); });

@@ -1,0 +1,76 @@
+// The whole job: translate if needed, read the translation back, match, check, and put the results in one object for the report.
+import { split, align } from './align.js';
+import { examine, nameTable, namesIn } from './checks.js';
+import { sentences } from './words.js';
+
+const flat = (book) => book.flatMap((c) => c.paras.flat());
+const story = (book) => { const c = book.chapters.filter((x) => !x.front); return { ...book, chapters: c.length ? c : book.chapters }; };
+
+/** Runs a translator over texts, using and filling a store so that a stopped job can go on where it was. */
+export async function withStore(texts, store, tag, work) {
+  const need = [...new Set(texts.filter((t) => !store.get(`${tag}\n${t}`)))];
+  const step = 400;
+  for (let i = 0; i < need.length; i += step) { const part = need.slice(i, i + step); const got = await work(part, i, need.length); part.forEach((t, k) => { if (got[k]) store.set(`${tag}\n${t}`, got[k]); }); await store.save?.(); }
+  return texts.map((t) => store.get(`${tag}\n${t}`) ?? '');
+}
+
+export async function translateBook(book, { engine, from, to, glossary, style, store = new Map(), onProgress }) {
+  const titled = book.chapters.filter((c) => !c.front);
+  const paras = [...book.chapters.flatMap((c) => c.paras), ...titled.map((c) => c.title)]; let out;
+  if (engine.paragraphs) {
+    glossary ??= await engine.words([...namesIn(paras).values()].sort((x, y) => y.times - x.times).slice(0, 150).map((n) => n.word), { from, to });
+    const tag = `${engine.name}|${from}|${to}|${style ?? ''}|${JSON.stringify(glossary)}`;
+    out = await withStore(paras, store, tag, (part, at, all) => engine.paragraphs(part, { from, to, glossary, style, onProgress: (n) => onProgress?.('Translating', at + n, all) }));
+  } else {
+    const lines = paras.map(sentences); const got = await withStore(lines.flat(), store, `${engine.name}|${from}|${to}`, (part, at, all) => engine.translate(part, { from, to, onProgress: (n) => onProgress?.('Translating', at + n, all) }));
+    let i = 0; out = lines.map((l) => l.map(() => got[i++]).join(' '));
+  }
+  let i = 0;
+  const texts = book.chapters.map((c) => c.paras.map(() => out[i++]).filter(Boolean));
+  const titles = new Map(titled.map((c) => [c, out[i++] || c.title]));
+  return { book: { title: book.title, chapters: book.chapters.map((c, k) => ({ ...c, title: titles.get(c) ?? c.title, paras: texts[k] })).filter((c) => c.paras.length) }, glossary: glossary ?? [] };
+}
+
+/** Compares two books. engine: reads the translation back. judge: an AI model that also reads each pair. Both may be left out. */
+export async function review(source, target, { from, to, engine, judge, glossary = [], store = new Map(), onProgress } = {}) {
+  const a = split(story(source)); const b = split(story(target)); let back;
+  if (engine) {
+    const lines = flat(b); const got = await withStore(lines, store, `${engine.name}|${to}|${from}`, (part, at, all) => engine.translate(part, { from: to, to: from, onProgress: (n) => onProgress?.('Reading back', at + n, all) }));
+    let i = 0; back = b.map((c) => ({ paras: c.paras.map((p) => p.map(() => got[i++])) }));
+  }
+  onProgress?.('Matching', 0, 1);
+  const found = examine(align(a, b, back), { english: from === 'en', glossary });
+  let judged = 0; let unread = 0;
+  if (judge) {
+    const pairs = found.rows.filter((r) => r.a.length && r.b.length);
+    const { problems, unread: none } = await judge.judge(pairs.map((r) => [r.a.join(' '), r.b.join(' ')]), { from, to, onProgress: (n, all) => onProgress?.('Checking the meaning', n, all) });
+    problems.forEach((p, i) => { if (!p) return; const r = pairs[i]; r.reasons = [{ kind: 'model', say: p }, ...r.reasons.filter((x) => x.kind !== 'meaning')]; r.chance = 1 - (1 - r.chance) * 0.04; });
+    for (const i of none) pairs[i].chance = Math.max(pairs[i].chance, 0.5);
+    for (const i of none) pairs[i].reasons = [{ kind: 'model', say: 'The AI model gave no answer for this line.' }, ...pairs[i].reasons.filter((x) => x.kind !== 'meaning')];
+    judged = pairs.length - none.length; unread = none.length;
+  }
+  return pack(found, a, { title: source.title, from, to, reader: engine?.name, rough: engine?.rough, judge: judge?.name, judged, unread, chaptersB: b.length });
+}
+
+/** The share of lines put on the list, and how strong the signs must be. Once a model has read every line, weak signs are left out. */
+export const LIST = { share: 0.08, floor: 0.03, read: 0.5 };
+
+function pack(found, a, about) {
+  const spots = [];
+  found.rows.forEach((r, i) => {
+    const last = spots.at(-1); const side = !r.b.length ? 'missing' : !r.a.length ? 'added' : '';
+    // Lines left out one after another are one thing to look at.
+    if (side && last?.side === side && last.rows.at(-1) === i - 1 && found.rows[i - 1].chapter === r.chapter) { last.rows.push(i); last.chance = Math.max(last.chance, r.chance); } else spots.push({ rows: [i], side, chance: r.chance });
+  });
+  const read = about.judge && about.judged > 0;
+  const cap = Math.max(20, Math.round(spots.length * LIST.share));
+  const listed = spots.filter((s) => s.chance >= (read ? LIST.read : LIST.floor) && s.rows.some((i) => found.rows[i].reasons.length)).sort((x, y) => y.chance - x.chance).slice(0, cap);
+  return {
+    about: { ...about, lines: found.rows.length, words: flat(a).join(' ').split(/\s+/).length },
+    chapters: a.map((c) => c.title),
+    rows: found.rows.map((r) => ({ c: r.chapter, p: r.para, a: r.a.join(' '), b: r.b.join(' '), k: r.back?.join(' ') ?? '', lost: r.lost, extra: r.extra, why: r.reasons.map((x) => x.say) })),
+    list: listed.map((s) => ({ rows: s.rows, side: s.side, sure: s.chance > 0.6 })),
+    names: nameTable(found).slice(0, 80),
+    unknown: [...new Set(found.rows.flatMap((r) => r.unknown ?? []))].slice(0, 200),
+  };
+}

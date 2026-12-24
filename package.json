@@ -1,0 +1,10 @@
+{
+  "name": "readback",
+  "version": "0.1.0",
+  "description": "Translates a novel, reads the translation back in the author's language, and ranks the lines a native reader should check.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "readback": "src/cli.js" },
+  "scripts": { "test": "node --test test/*.test.js", "build": "node scripts/build.js" },
+  "engines": { "node": ">=20" }
+}

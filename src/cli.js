@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+import { readFile, writeFile, mkdir, appendFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { basename, dirname, join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { readBook, toEpub, toText } from './book.js';
+import { translateBook, review } from './run.js';
+import { localEngine } from './engine-local.js';
+import { llmEngine, PROVIDERS, languageName } from './engine-llm.js';
+import { page } from './page.js';
+
+const HELP = `readback                                     open the page on this computer
+readback check book.docx translation.epub    check a translation you have
+readback translate book.docx                 translate, then check
+
+  --from en --to fr      languages, as two letters
+  --out folder           where the results go (default: next to the book)
+  --provider name        use a paid AI model for the work: ${Object.keys(PROVIDERS).join(' or ')}
+                         Put your key in ${PROVIDERS.anthropic.key} (or ${PROVIDERS.compatible.key}).
+  --model name --url address
+  --judge                check only: also have the paid model read every line
+  --words words.csv      your own word list: original,translation on each line
+  --style "text"         what the translator should know about your voice
+  --yes                  do not stop to show how much text goes to the paid model
+
+Without --provider everything runs on this computer, free. That translation is
+rough. It is good enough to read back a book, not to publish one.`;
+
+const { values: o, positionals: [job, first, second] } = parseArgs({ allowPositionals: true, options: { from: { type: 'string', default: 'en' }, to: { type: 'string', default: 'fr' }, out: { type: 'string' }, provider: { type: 'string' }, model: { type: 'string' }, url: { type: 'string' }, judge: { type: 'boolean' }, words: { type: 'string' }, style: { type: 'string' }, yes: { type: 'boolean' }, port: { type: 'string', default: '0' }, help: { type: 'boolean' } } });
+const say = (t) => process.stderr.write(`${process.stderr.isTTY ? '\r\x1b[K' : ''}${t}${process.stderr.isTTY ? '' : '\n'}`);
+let lastSaid = 0;
+const progress = (step, done, all) => { if (process.stderr.isTTY || done >= all || Date.now() - lastSaid > 15000) { lastSaid = Date.now(); say(all > 1 ? `${step}: ${done} of ${all}` : step); } };
+
+/** Finished lines are kept in a file, so a job that stops can go on where it was. */
+async function openStore(path) {
+  const map = new Map(); let fresh = [];
+  for (const line of (await readFile(path, 'utf8').catch(() => '')).split('\n')) { try { const [k, v] = JSON.parse(line); map.set(k, v); } catch { /* a line cut short when the job stopped */ } }
+  return { get: (k) => map.get(k), set: (k, v) => { map.set(k, v); fresh.push(JSON.stringify([k, v])); }, async save() { if (fresh.length) await appendFile(path, `${fresh.join('\n')}\n`); fresh = []; } };
+}
+const list = (csv) => csv.split(/\r?\n/).map((l) => l.split(/[,;\t]/).map((x) => x.trim().replace(/^"|"$/g, ''))).filter(([a, b]) => a && b).map(([from, to]) => ({ from, to }));
+
+async function main() {
+  if (o.help || (job && !['check', 'translate'].includes(job))) { console.log(HELP); process.exitCode = o.help ? 0 : 1; return; }
+  if (!job) return serve();
+  if (!first || (job === 'check' && !second)) throw new Error(job === 'check' ? 'Give your book and its translation.' : 'Give your book.');
+  if (o.from === o.to) throw new Error('The two languages are the same.');
+  const source = await readBook(await readFile(first), first);
+  const out = o.out ?? join(dirname(first), `${basename(first).replace(/\.\w+$/, '')}-${o.to}`); await mkdir(out, { recursive: true });
+  const store = await openStore(join(out, 'work.jsonl'));
+  const paid = o.provider && llmEngine({ provider: o.provider, key: process.env[PROVIDERS[o.provider]?.key], model: o.model, base: o.url });
+  if (o.judge && !paid) throw new Error('--judge needs --provider.');
+  if (paid && !o.yes) {
+    const words = source.chapters.flatMap((c) => c.paras).join(' ').split(/\s+/).length; const once = Math.round(words * 1.5 / 1000);
+    console.log(`Your book has ${words.toLocaleString('en')} words. ${job === 'translate' ? 'Translating and checking' : 'Checking'} it sends about ${(once * (job === 'translate' ? 3.5 : 2.5)).toFixed(0)} thousand tokens to ${paid.name}, and gets about ${(once * (job === 'translate' ? 2 : 0.4)).toFixed(0)} thousand back, plus what the model uses to think. You pay the provider for this. The text of your book goes to them.\nRun the same command with --yes to start.`); return;
+  }
+  let free; const local = async () => (free ??= await localEngine({ say }));
+  let glossary = o.words ? list(await readFile(o.words, 'utf8')) : undefined;
+  try {
+    let target;
+    if (job === 'translate') {
+      const made = await translateBook(source, { engine: paid || await local(), from: o.from, to: o.to, glossary, style: o.style, store, onProgress: progress });
+      target = made.book; glossary = made.glossary;
+      await writeFile(join(out, 'translation.epub'), toEpub(target, o.to)); await writeFile(join(out, 'translation.txt'), toText(target));
+      if (glossary.length) await writeFile(join(out, 'words.csv'), `${glossary.map((g) => `${g.from},${g.to}`).join('\n')}\n`);
+    } else target = await readBook(await readFile(second), second);
+    // The reading back never comes from the model that wrote the translation: it would repair its own slips.
+    let reader = null;
+    try { reader = await local(); } catch (e) { if (!paid) throw e; say(`${e.message} The paid model reads the book back instead.\n`); reader = paid; }
+    const data = await review(source, target, { from: o.from, to: o.to, engine: reader, judge: paid && (o.judge || job === 'translate') ? paid : undefined, glossary: o.words ? glossary : [], store, onProgress: progress });
+    await writeFile(join(out, 'report.html'), page({ data }));
+    say(''); console.log(`${data.list.length} spots to check in ${data.about.lines} lines. Open ${join(out, 'report.html')}`);
+    if (job === 'translate' && !paid) console.log(`This ${languageName(o.to)} is a rough machine draft. Do not publish it.`);
+    if (paid) console.log(`${paid.name} read ${paid.used[0]} tokens and wrote ${paid.used[1]}.`);
+  } finally { await store.save(); await free?.close(); }
+}
+
+/** The page on this computer only. Other machines and other websites are refused. */
+async function serve() {
+  let engine; let busy = false;
+  const server = createServer(async (req, res) => {
+    const own = `127.0.0.1:${server.address().port}`;
+    if (req.headers.host !== own || (req.headers.origin && req.headers.origin !== `http://${own}`)) { res.writeHead(403).end(); return; }
+    if (req.method === 'GET' && req.url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page({ served: true, example: JSON.parse(await readFile(new URL('../web/example.json', import.meta.url), 'utf8')) })); return; }
+    if (req.method !== 'POST' || req.url !== '/check' || !/^application\/json/.test(req.headers['content-type'] ?? '')) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': 'application/x-ndjson' });
+    const tell = (x) => res.write(`${JSON.stringify(x)}\n`);
+    if (busy) { tell({ error: 'Another book is being checked. Wait until it is done.' }); res.end(); return; }
+    busy = true;
+    try {
+      const parts = []; let size = 0; for await (const p of req) { size += p.length; if (size > 150e6) throw new Error('These files are too big.'); parts.push(p); }
+      const { source, target, from, to } = JSON.parse(Buffer.concat(parts)); const open = (f) => readBook(new Uint8Array(Buffer.from(f.data, 'base64')), String(f.name));
+      for (const l of [from, to]) if (!/^[a-z]{2,3}$/.test(l)) throw new Error('That language is not known.');
+      const onProgress = (step, done, all) => tell({ step, done, all });
+      const a = await open(source); engine ??= await localEngine({ say: (t) => tell({ step: t }) });
+      const b = target ? await open(target) : (await translateBook(a, { engine, from, to, onProgress })).book;
+      tell({ result: await review(a, b, { from, to, engine, onProgress }) });
+    } catch (e) { tell({ error: e.message }); } finally { busy = false; res.end(); }
+  });
+  server.listen(Number(o.port), '127.0.0.1', () => console.log(`Open http://127.0.0.1:${server.address().port} in your browser. Press Ctrl+C here to stop.`));
+}
+main().catch((e) => { say(''); console.error(e.code === 'ENOENT' ? `There is no file at ${e.path}.` : e.message); process.exitCode = 1; });

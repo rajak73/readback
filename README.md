@@ -1,0 +1,78 @@
+# Readback
+
+Shows a novelist what the translation of their book really says, in their own language, and ranks the lines a native reader should check first.
+
+> **It shows where to look. It does not prove that the rest is right.** Have a person who reads the language check the list before you publish.
+
+Status: first version, 24 December 2026. Tested on French only, on two old novels.
+
+## Use it
+
+Open `dist/readback.html` in a browser and press **Show me an example**. That page alone finds lines that are missing, added, repeated or left untranslated, and wrong names. Your files stay in the browser.
+
+The full version also reads the translation back into your language. It needs [Node 20 or newer](https://nodejs.org), and nothing else:
+
+```
+node src/cli.js                                  # the same page, with the reading back
+node src/cli.js check book.docx translation.epub # makes report.html
+node src/cli.js translate book.docx --to fr      # translates first, then checks
+```
+
+It reads .docx, .epub, .txt and .md. Results go into a folder next to your book. A stopped job goes on where it was. A 500-page novel takes roughly ten minutes to read back on a 4-core machine.
+
+### With a paid AI model
+
+A good AI model finds far more of the small mistakes, and writes a much better translation than the free engine. Use your own key:
+
+```
+export ANTHROPIC_API_KEY=...
+node src/cli.js check book.docx translation.epub --provider anthropic --judge
+node src/cli.js translate book.docx --to fr --provider anthropic
+```
+
+Other services that speak the common `chat/completions` form work with `--provider compatible --url ... --model ...` and `READBACK_API_KEY`. The tool first shows how much text it would send, and starts only with `--yes`. The provider bills you, and the text of your book goes to them.
+
+## What you get
+
+- **Lines to check:** the most doubtful first, each with your line, what the translation says in your language, and why it is on the list. You mark each one fine or to fix.
+- **A sheet for a native reader:** only the doubtful lines, so a paid reader does not have to read the whole book.
+- **Names:** every form each name takes in the translation.
+- **The whole book:** side by side.
+- **The translation** as .epub and .txt, when it was made here, and a word list you can edit and use again with `--words`.
+
+## How well it works
+
+We put known mistakes into French translations and counted how many were on the list of lines to check, which is 8% of the lines. The checks were tuned on *The War of the Worlds*. The counts below are from *Jane Eyre*, which was not used for tuning.
+
+| Translation | Checked by | Mistakes found | Lines on the list with no planted mistake |
+|---|---|---|---|
+| Rough machine French, whole novel | free version | 220 of 260 | 478 of 757 |
+| Published French of 1854, whole novel | free version | 139 of 260 | 429 of 623 |
+| French by an AI model, 4 chapters, 4 rounds | free version | 111 of 156 | 52 of 196 |
+| French by an AI model, 4 chapters, 2 rounds | an AI model that read every line | 78 of 78 | 3 |
+
+- In the rough machine French, everything left out, added, repeated, left in English or wholly wrong was found: 140 of 140.
+- The free version is weak on small things. It found 6 of 20 swapped nouns and 7 of 20 cases of "he" turned into "she" in the same text.
+- A free, literary translation gives many false alarms, because it says things in other words.
+- Planted mistakes are cruder than many real ones, so expect fewer real mistakes to be found.
+- For the last row a Claude model followed this tool's own instructions on text files. The connection to the paid service itself has been tested only against a stand-in server.
+- The free engine's French is a draft, not a book. Of 60 lines taken at random from outside the list, an AI reader said 42 needed a fix.
+
+`node scripts/measure.js book.txt traduction.txt` runs the free test again on any English book and its French translation.
+
+## What it does not do
+
+- It does not judge style, rhythm or jokes.
+- French, Spanish, German and Italian have two words for "you". A reading back into English hides a wrong one.
+- Bold, italics, pictures and footnotes are lost in the translation it makes.
+- The checks for "not", opposites, "he" and "she", and numbers in words need a book written in English. The free engine works to and from English only.
+
+## Rights
+
+Use it only for a book whose translation rights are yours. A publisher or an earlier translator may hold them. Shops can have rules too: [Amazon KDP](https://kdp.amazon.com/en_US/help/topic/G200672390) counts a translation made by an AI tool as AI-generated content and asks you to say so.
+
+## Work on it
+
+`npm test` runs 27 checks. `npm run build` makes the page again. There are no packages to install.
+
+The free engine is [Bergamot](https://github.com/browsermt/bergamot-translator) (MPL-2.0) with [Mozilla's translation models](https://github.com/mozilla/translations). Both are downloaded on first use from npm and Mozilla's storage, and are not part of this folder. A public service should host its own copy.

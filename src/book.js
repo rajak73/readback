@@ -1,0 +1,126 @@
+// Turns a .txt, .md, .epub or .docx file into chapters and paragraphs, and writes a simple .epub back.
+import { openZip, makeZip } from './zip.js';
+
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', eacute: 'é', egrave: 'è', ecirc: 'ê', agrave: 'à', acirc: 'â', ccedil: 'ç', ocirc: 'ô', icirc: 'î', iuml: 'ï', ucirc: 'û', ugrave: 'ù', euml: 'ë', uuml: 'ü', ouml: 'ö', auml: 'ä', szlig: 'ß', ntilde: 'ñ', aacute: 'á', iacute: 'í', oacute: 'ó', uacute: 'ú', atilde: 'ã', otilde: 'õ', oelig: 'œ', shy: '' };
+const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (all, k) => {
+  if (k[0] !== '#') return NAMED[k] ?? NAMED[k.toLowerCase()] ?? all;
+  const n = /^#x/i.test(k) ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10);
+  return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '';
+});
+const tidy = (s) => s.replace(/[\s\u00ad\ufeff]+/g, ' ').replace(/^ | $/g, '');
+const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+const WORD = 'chapter|chapitre|kapitel|cap[ií]tulo|capitolo|book|livre|buch|libro|livro|part|partie|teil|parte|prologue|prologo|prólogo|epilogue|épilogue|epilog|epilogo|epílogo';
+const HEADING = new RegExp(`^(?:${WORD})(?=$|[\\s.:—-]).{0,60}$`, 'iu');
+const NUMERAL = /^(?:[IVXLC]{1,8}|\d{1,3})(?:$|[.:](?:\s.{1,60})?$|\s(?=\P{Lu}*\p{Lu})\P{Ll}{2,60}$)/u;
+const isHeading = (p) => p.length <= 80 && (HEADING.test(p) || NUMERAL.test(p)) && !/[,;!?”"»]$/.test(p);
+const isShout = (p) => p.length <= 80 && /\p{Lu}/u.test(p) && p === p.toUpperCase();
+
+/** blocks: [{ text, heading? }] in reading order. */
+function chaptersFrom(blocks) {
+  const chapters = [{ title: '', paras: [], front: true }];
+  for (const { text, heading } of blocks) {
+    const now = chapters.at(-1);
+    const fresh = !now.paras.length;
+    if (heading ?? isHeading(text)) {
+      if (fresh && !now.front) now.title += `. ${text}`; else chapters.push({ title: text, paras: [] });
+    } else if (fresh && !now.front && heading === undefined && isShout(text)) now.title += `. ${text}`;
+    else now.paras.push(text);
+  }
+  const real = chapters.filter((c) => c.paras.length);
+  // With no headings at all, the whole text is the story, not front matter.
+  if (real.length === 1) real[0].front = false;
+  return real.map((c) => ({ title: c.title.replace(/\.+\. /g, '. ') || (c.front ? 'Before the first chapter' : 'The text'), paras: c.paras, front: Boolean(c.front) }));
+}
+
+export function fromText(raw) {
+  let text = raw.replace(/\r\n?/g, '\n').replace(/^\ufeff/, '');
+  const start = text.match(/^\*\*\* ?START OF.*$/m); if (start) text = text.slice(start.index + start[0].length);
+  const end = text.search(/^(\*\*\* ?END OF|End of (the )?Project Gutenberg)/m); if (end > 0) text = text.slice(0, end);
+  text = text.replace(/\[(Illustration|Footnote|Note)[^\]]*\]/g, '');
+  const gaps = (text.match(/\n[ \t]*\n/g) || []).length; const lines = (text.match(/\n/g) || []).length;
+  // Files with blank lines between paragraphs may also have wrapped lines inside them. Others put one paragraph on each line.
+  const parts = gaps > lines / 25 ? text.split(/\n[ \t]*\n+/) : text.split('\n');
+  const blocks = [];
+  for (const part of parts) {
+    const md = part.match(/^\s*(#{1,3})\s+(.+)$/s);
+    const t = tidy((md ? md[2] : part).replace(/(^|[\s(“‘"'«—-])[_*]{1,2}(?=\S)/g, '$1').replace(/(\S)[_*]{1,2}(?=$|[\s).,;:!?”’"'»—-])/g, '$1'));
+    if (/[\p{L}\d]/u.test(t)) blocks.push(md ? { text: t, heading: true } : { text: t });
+  }
+  return chaptersFrom(blocks);
+}
+
+function fromHtml(html) {
+  const blocks = [];
+  const body = html.replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<br\s*\/?>/gi, ' ');
+  for (const part of body.split(/(?=<(?:p|h[1-6]|div|li|blockquote|section|article|tr|td|header|nav)\b)|(?<=<\/(?:p|h[1-6]|div|li|blockquote|section|article|tr|td|header|nav)>)/i)) {
+    const t = tidy(decode(part.replace(/<[^>]*>/g, '')));
+    if (/[\p{L}\d]/u.test(t)) blocks.push(/^\s*<h[1-6]\b/i.test(part) ? { text: t, heading: true } : { text: t });
+  }
+  return blocks;
+}
+
+async function fromEpub(bytes) {
+  const zip = openZip(bytes);
+  const container = await zip.text('META-INF/container.xml');
+  const opfPath = decode(container?.match(/full-path\s*=\s*["']([^"']+)/)?.[1] ?? '');
+  const opf = opfPath && await zip.text(opfPath);
+  if (!opf) throw new Error('This .epub has no list of its pages, so it cannot be read.');
+  if (zip.names.includes('META-INF/rights.xml')) throw new Error('This .epub is copy-protected. Use the file you publish from, not a bought copy.');
+  const attribute = (tag, name) => decode(tag.match(new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)`, 'i'))?.[1] ?? '');
+  const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
+  const items = new Map([...opf.matchAll(/<(?:\w+:)?item\s[^>]*>/gi)].map(([t]) => [attribute(t, 'id'), t]));
+  const blocks = [];
+  for (const [ref] of opf.matchAll(/<(?:\w+:)?itemref\s[^>]*>/gi)) {
+    const item = items.get(attribute(ref, 'idref'));
+    if (!item || /\bnav\b/.test(attribute(item, 'properties'))) continue;
+    const path = new URL(base + attribute(item, 'href'), 'file:///').pathname.slice(1);
+    const html = await zip.text(decodeURIComponent(path)) ?? await zip.text(path);
+    if (html) blocks.push(...fromHtml(html));
+  }
+  if (blocks.some((b) => b.heading)) for (const b of blocks) b.heading ??= isHeading(b.text);
+  return { title: tidy(decode(opf.match(/<dc:title[^>]*>([\s\S]*?)<\/dc:title>/i)?.[1] ?? '')), chapters: chaptersFrom(blocks) };
+}
+
+async function fromDocx(bytes) {
+  const xml = await openZip(bytes).text('word/document.xml');
+  if (!xml) throw new Error('This is not a Word document that can be read.');
+  const blocks = [];
+  // Text struck out in tracked changes is left out, and text put in is kept.
+  for (const [p] of xml.replace(/<w:del\b[\s\S]*?<\/w:del>/g, '').matchAll(/<w:p\b(?:[^>]*[^/])?>[\s\S]*?<\/w:p>/g)) {
+    const t = tidy(decode(p.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, '').replace(/<w:(tab|br|cr)\b[^>]*>/g, ' ').replace(/<w:noBreakHyphen\/>/g, '-').replace(/<w:instrText[\s\S]*?<\/w:instrText>/g, '').replace(/<[^>]*>/g, '')));
+    if (/[\p{L}\d]/u.test(t)) blocks.push(/<w:pStyle w:val="(Heading|Titre|berschrift|Ttulo|Titolo)\s?[1-3]"/i.test(p) ? { text: t, heading: true } : { text: t });
+  }
+  return chaptersFrom(blocks);
+}
+
+function plain(bytes) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+}
+
+/** Returns { title, chapters: [{ title, paras, front }] }. */
+export async function readBook(bytes, name) {
+  const kind = name.toLowerCase().split('.').pop();
+  let book;
+  if (kind === 'epub') book = await fromEpub(bytes);
+  else if (kind === 'docx') book = { chapters: await fromDocx(bytes) };
+  else if (['txt', 'md', 'text'].includes(kind)) book = { chapters: fromText(plain(bytes)) };
+  else throw new Error(`Give a .docx, .epub, .txt or .md file. A .${kind} file cannot be read yet.`);
+  if (!book.chapters.length) throw new Error(`No text was found in ${name}.`);
+  return { title: book.title || name.replace(/^.*[\\/]/, '').replace(/\.\w+$/, ''), chapters: book.chapters };
+}
+
+export const toText = (book) => book.chapters.map((c) => [c.front ? '' : `# ${c.title}`, ...c.paras].filter(Boolean).join('\n\n')).join('\n\n\n') + '\n';
+
+export function toEpub(book, lang, id = `readback-${Date.now()}`) {
+  const page = (title, body) => `<?xml version="1.0" encoding="utf-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}"><head><title>${escape(title)}</title></head><body>${body}</body></html>`;
+  const file = (i) => `c${String(i + 1).padStart(3, '0')}.xhtml`;
+  const list = book.chapters.map((c, i) => [file(i), c]);
+  return makeZip([
+    ['mimetype', 'application/epub+zip'],
+    ['META-INF/container.xml', '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'],
+    ['book.opf', `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">${escape(id)}</dc:identifier><dc:title>${escape(book.title)}</dc:title><dc:language>${lang}</dc:language><meta property="dcterms:modified">${new Date().toISOString().slice(0, 19)}Z</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>${list.map(([f], i) => `<item id="c${i}" href="${f}" media-type="application/xhtml+xml"/>`).join('')}</manifest><spine>${list.map((_, i) => `<itemref idref="c${i}"/>`).join('')}</spine></package>`],
+    ['nav.xhtml', page(book.title, `<nav epub:type="toc"><ol>${list.map(([f, c]) => `<li><a href="${f}">${escape(c.title)}</a></li>`).join('')}</ol></nav>`)],
+    ...list.map(([f, c]) => [f, page(c.title, `${c.front ? '' : `<h1>${escape(c.title)}</h1>`}${c.paras.map((p) => `<p>${escape(p)}</p>`).join('\n')}`)]),
+  ]);
+}
