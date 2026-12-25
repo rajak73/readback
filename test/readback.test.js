@@ -8,7 +8,7 @@ import { align, split } from '../src/align.js';
 import { examine, nameTable, namesIn } from '../src/checks.js';
 import { review, translateBook, withStore } from '../src/run.js';
 import { llmEngine } from '../src/engine-llm.js';
-import { page } from '../src/page.js';
+import { page, allowed } from '../src/page.js';
 
 const bytes = (s) => new TextEncoder().encode(s);
 // A made-up book: 60 short paragraphs built from a small stock, with an exact translation and an exact reading back.
@@ -114,7 +114,8 @@ const claude = (lines, stop = 'end_turn') => ({ stop_reason: stop, content: [{ t
 test('Anthropic: a dropped line is asked for again, and a busy server is tried again', async () => {
   const seen = []; const e = llmEngine({ key: 'k', pause: 1, fetcher: server((l, n) => (n === 1 ? 529 : claude(l.filter((x) => n !== 2 || x.id !== 2).map((x) => ({ id: x.id, text: `<${x.text}>` })))), seen) });
   assert.deepEqual(await e.translate(['a', 'b', 'c'], { from: 'fr', to: 'en' }), ['<a>', '<b>', '<c>']); assert.equal(seen.length, 3);
-  assert.equal(seen[0].headers['x-api-key'], 'k'); assert.equal(seen[0].b.output_config.format.type, 'json_schema'); assert.deepEqual(e.used, [20, 10]); assert.ok(!JSON.stringify(seen[0].b).includes('"k"'));
+  assert.equal(seen[0].headers['x-api-key'], 'k'); assert.equal(seen[0].b.model, 'claude-opus-5-5'); assert.equal(seen[0].b.fallbacks, 'default');
+  assert.equal(seen[0].b.output_config.format.type, 'json_schema'); assert.deepEqual(e.used, [20, 10]); assert.ok(!JSON.stringify(seen[0].b).includes('"k"'));
 });
 test('a line that never comes back stays empty, so the check reports it as missing', async () => { const e = llmEngine({ key: 'k', pause: 1, fetcher: server((l) => claude(l.filter((x) => x.text !== 'b').map((x) => ({ id: x.id, text: 'ok' })))) }); assert.deepEqual(await e.translate(['a', 'b'], { from: 'fr', to: 'en' }), ['ok', '']); });
 test('a model that declines or is cut off is not taken for "no mistakes"', async () => {
@@ -132,3 +133,13 @@ test('translating keeps chapters and uses the word list', async () => {
   const r = await translateBook(src, { engine, from: 'en', to: 'fr' }); assert.deepEqual(r.glossary, [{ from: 'Mary', to: 'Marie' }]); assert.deepEqual(r.book.chapters[0], { title: 'fr:A', paras: ['fr:We saw Mary.', 'fr:Then Mary left.'], front: false }); assert.match(seen.at(-1).b.messages[0].content, /Mary = Marie/);
 });
 test('text from a book cannot run as code in the report', () => { const html = page({ data: { x: '</script><script>alert(1)</script>' } }); assert.ok(!html.includes('</script><script>alert(1)')); assert.equal((html.match(/<\/script>/g) ?? []).length, 2); });
+test('the page on this computer answers only this computer, by either of its names', () => {
+  assert.ok(allowed({ host: '127.0.0.1:8080' }, 8080));
+  assert.ok(allowed({ host: 'localhost:8080', origin: 'http://localhost:8080' }, 8080));
+  assert.ok(!allowed({ host: 'evil.test:8080' }, 8080));
+  assert.ok(!allowed({ host: 'localhost:8080', origin: 'http://evil.test' }, 8080));
+  assert.ok(!allowed({ host: 'localhost:8081' }, 8080));
+});
+test('the page can reach only the computer it came from', () => {
+  assert.match(page(), /default-src 'none'.*connect-src 'self'/);
+});

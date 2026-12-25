@@ -86,6 +86,15 @@ $('mode').textContent = served
   ? 'Leave the translation empty to have a rough one made. Everything runs on this computer, and a whole novel takes a while.'
   : 'This page alone finds lines that are missing, added, repeated or left untranslated, and wrong names. It cannot read the translation back, so it misses most small wrong words. The full version, run on your computer, does that too. Your files stay in this browser.';
 if (served) { $('f-b').required = false; $('l-b').textContent = 'The translation, if you have one'; }
+const size = (n) => (n < 1e6 ? `${Math.ceil(n / 1e3)} KB` : `${(n / 1e6).toFixed(1)} MB`);
+for (const input of document.querySelectorAll('.file input')) {
+  const drop = input.previousElementSibling; const empty = drop.textContent;
+  input.onchange = () => {
+    const f = input.files[0]; drop.textContent = f ? `${f.name}, ${size(f.size)}` : empty; drop.classList.toggle('picked', Boolean(f));
+  };
+  input.ondragenter = () => drop.classList.add('over');
+  input.ondragleave = input.ondrop = () => drop.classList.remove('over');
+}
 $('example').onclick = () => { data = structuredClone(EXAMPLE); report(true); };
 $('form').onsubmit = async (event) => {
   event.preventDefault(); const say = (t) => { $('status').textContent = t; };
@@ -107,6 +116,7 @@ $('form').onsubmit = async (event) => {
 async function ask(a, b, from, to, say) {
   const pack = async (f) => { if (!f) return null; const u = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return { name: f.name, data: btoa(s) }; };
   const r = await fetch('/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: await pack(a), target: await pack(b), from, to }) });
+  if (!r.ok) throw new Error((await r.text()) || `The check could not start (error ${r.status}).`);
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader(); let rest = '';
   for (;;) {
     const { done, value } = await reader.read(); rest += value ?? ''; const lines = rest.split('\n'); rest = lines.pop();

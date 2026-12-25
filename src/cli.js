@@ -7,7 +7,7 @@ import { readBook, toEpub, toText } from './book.js';
 import { translateBook, review } from './run.js';
 import { localEngine } from './engine-local.js';
 import { llmEngine, PROVIDERS, languageName } from './engine-llm.js';
-import { page } from './page.js';
+import { page, allowed } from './page.js';
 
 const HELP = `readback                                     open the page on this computer
 readback check book.docx translation.epub    check a translation you have
@@ -78,8 +78,12 @@ async function main() {
 async function serve() {
   let engine; let busy = false;
   const server = createServer(async (req, res) => {
-    const own = `127.0.0.1:${server.address().port}`;
-    if (req.headers.host !== own || (req.headers.origin && req.headers.origin !== `http://${own}`)) { res.writeHead(403).end(); return; }
+    const { port } = server.address();
+    if (!allowed(req.headers, port)) {
+      res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end(`Readback answers only this computer. Open http://127.0.0.1:${port} in your browser.`);
+      return;
+    }
     if (req.method === 'GET' && req.url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page({ served: true, example: JSON.parse(await readFile(new URL('../web/example.json', import.meta.url), 'utf8')) })); return; }
     if (req.method !== 'POST' || req.url !== '/check' || !/^application\/json/.test(req.headers['content-type'] ?? '')) { res.writeHead(404).end(); return; }
     res.writeHead(200, { 'content-type': 'application/x-ndjson' });

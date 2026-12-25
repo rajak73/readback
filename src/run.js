@@ -44,9 +44,10 @@ export async function review(source, target, { from, to, engine, judge, glossary
   if (judge) {
     const pairs = found.rows.filter((r) => r.a.length && r.b.length);
     const { problems, unread: none } = await judge.judge(pairs.map((r) => [r.a.join(' '), r.b.join(' ')]), { from, to, onProgress: (n, all) => onProgress?.('Checking the meaning', n, all) });
-    problems.forEach((p, i) => { if (!p) return; const r = pairs[i]; r.reasons = [{ kind: 'model', say: p }, ...r.reasons.filter((x) => x.kind !== 'meaning')]; r.chance = 1 - (1 - r.chance) * 0.04; });
-    for (const i of none) pairs[i].chance = Math.max(pairs[i].chance, 0.5);
-    for (const i of none) pairs[i].reasons = [{ kind: 'model', say: 'The AI model gave no answer for this line.' }, ...pairs[i].reasons.filter((x) => x.kind !== 'meaning')];
+    const lead = (r, say) => { r.reasons = [{ kind: 'model', say }, ...r.reasons.filter((x) => x.kind !== 'meaning')]; };
+    problems.forEach((p, i) => { if (p) { lead(pairs[i], p); pairs[i].chance = 1 - (1 - pairs[i].chance) * 0.04; } });
+    const silent = 'The AI model gave no answer for this line.';
+    for (const i of none) { lead(pairs[i], silent); pairs[i].chance = Math.max(pairs[i].chance, 0.5); }
     judged = pairs.length - none.length; unread = none.length;
   }
   return pack(found, a, { title: source.title, from, to, reader: engine?.name, rough: engine?.rough, judge: judge?.name, judged, unread, chaptersB: b.length });

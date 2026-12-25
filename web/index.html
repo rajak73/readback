@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Readback</title>
 <style>/*STYLE*/</style>
 </head>
@@ -16,13 +17,13 @@
 <main id="start">
   <form id="form">
     <div class="two">
-      <label class="file"><span>Your book</span><input type="file" id="f-a" accept=".docx,.epub,.txt,.md" required></label>
-      <label class="file"><span id="l-b">The translation</span><input type="file" id="f-b" accept=".docx,.epub,.txt,.md" required></label>
+      <label class="file"><span>Your book</span><span class="drop">Drop it here, or click to choose. Word, EPUB or text.</span><input type="file" id="f-a" accept=".docx,.epub,.txt,.md" required></label>
+      <label class="file"><span id="l-b">The translation</span><span class="drop">Drop it here, or click to choose. Word, EPUB or text.</span><input type="file" id="f-b" accept=".docx,.epub,.txt,.md" required></label>
       <label><span>You wrote it in</span><select id="s-from"></select></label>
       <label><span>It was translated into</span><select id="s-to"></select></label>
     </div>
     <p class="note" id="mode"></p>
-    <div class="row"><button class="main" id="go">Check the translation</button><button type="button" id="example">Show me an example</button></div>
+    <div class="row"><button class="main" id="go">Check the translation</button><button type="button" id="example" class="second">Show me an example</button></div>
     <p id="status" role="status"></p>
   </form>
   <p class="note">Use this only for a book whose translation rights are yours. If a publisher or a translator holds them, ask first.</p>
