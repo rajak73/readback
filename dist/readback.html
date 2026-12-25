@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Readback</title>
 <style>:root{--ink:#22201c;--soft:#665f55;--line:#ddd6ca;--paper:#fffdf9;--desk:#f4efe6;--accent:#7a2e1d;--on:#fffdf9;--gone:#f7d9b8;--new:#f3c9c4;--good:#2f6b46;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
 @media (prefers-color-scheme:dark){:root{--ink:#ece6db;--soft:#aaa194;--line:#423c34;--paper:#24211d;--desk:#191714;--accent:#eb9d86;--on:#1d1512;--gone:#5c4119;--new:#653029;--good:#8fd0a6}}
@@ -17,6 +18,10 @@ main{padding-block:20px 60px;display:grid;gap:18px;grid-template-columns:minmax(
 form,section{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:20px}
 .two{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}form .note{margin-bottom:14px}
 label{display:grid;gap:4px;font-size:.9rem;color:var(--soft)}
+.file{position:relative}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop{display:grid;place-items:center;min-height:96px;padding:12px;border:2px dashed var(--line);border-radius:6px;text-align:center;overflow-wrap:anywhere}
+.file:hover .drop,.drop.over{border-color:var(--accent)}.file:has(input:focus-visible) .drop{outline:3px solid var(--accent);outline-offset:1px}
+.drop.picked{border-style:solid;color:var(--ink)}
 input,select,button,textarea{font:inherit;color:var(--ink)}
 input,select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--paper);max-width:100%}
 button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:4px;background:var(--paper);cursor:pointer}
@@ -24,6 +29,7 @@ button:hover{border-color:var(--accent)}
 :is(input,select,button):focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 .main,[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .main{font-weight:600}
+.second{border-color:var(--accent);color:var(--accent);font-weight:600}
 button:disabled{opacity:.55;cursor:default}
 .link{border:0;background:none;padding:0;min-height:0;color:var(--accent);text-decoration:underline}
 .row,.bar,nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -59,13 +65,13 @@ mark{color:inherit;border-radius:2px;padding:0 1px}.gone{background:var(--gone)}
 <main id="start">
   <form id="form">
     <div class="two">
-      <label class="file"><span>Your book</span><input type="file" id="f-a" accept=".docx,.epub,.txt,.md" required></label>
-      <label class="file"><span id="l-b">The translation</span><input type="file" id="f-b" accept=".docx,.epub,.txt,.md" required></label>
+      <label class="file"><span>Your book</span><span class="drop">Drop it here, or click to choose. Word, EPUB or text.</span><input type="file" id="f-a" accept=".docx,.epub,.txt,.md" required></label>
+      <label class="file"><span id="l-b">The translation</span><span class="drop">Drop it here, or click to choose. Word, EPUB or text.</span><input type="file" id="f-b" accept=".docx,.epub,.txt,.md" required></label>
       <label><span>You wrote it in</span><select id="s-from"></select></label>
       <label><span>It was translated into</span><select id="s-to"></select></label>
     </div>
     <p class="note" id="mode"></p>
-    <div class="row"><button class="main" id="go">Check the translation</button><button type="button" id="example">Show me an example</button></div>
+    <div class="row"><button class="main" id="go">Check the translation</button><button type="button" id="example" class="second">Show me an example</button></div>
     <p id="status" role="status"></p>
   </form>
   <p class="note">Use this only for a book whose translation rights are yours. If a publisher or a translator holds them, ask first.</p>
@@ -893,9 +899,10 @@ async function review(source, target, { from, to, engine, judge, glossary = [], 
   if (judge) {
     const pairs = found.rows.filter((r) => r.a.length && r.b.length);
     const { problems, unread: none } = await judge.judge(pairs.map((r) => [r.a.join(' '), r.b.join(' ')]), { from, to, onProgress: (n, all) => onProgress?.('Checking the meaning', n, all) });
-    problems.forEach((p, i) => { if (!p) return; const r = pairs[i]; r.reasons = [{ kind: 'model', say: p }, ...r.reasons.filter((x) => x.kind !== 'meaning')]; r.chance = 1 - (1 - r.chance) * 0.04; });
-    for (const i of none) pairs[i].chance = Math.max(pairs[i].chance, 0.5);
-    for (const i of none) pairs[i].reasons = [{ kind: 'model', say: 'The AI model gave no answer for this line.' }, ...pairs[i].reasons.filter((x) => x.kind !== 'meaning')];
+    const lead = (r, say) => { r.reasons = [{ kind: 'model', say }, ...r.reasons.filter((x) => x.kind !== 'meaning')]; };
+    problems.forEach((p, i) => { if (p) { lead(pairs[i], p); pairs[i].chance = 1 - (1 - pairs[i].chance) * 0.04; } });
+    const silent = 'The AI model gave no answer for this line.';
+    for (const i of none) { lead(pairs[i], silent); pairs[i].chance = Math.max(pairs[i].chance, 0.5); }
     judged = pairs.length - none.length; unread = none.length;
   }
   return pack(found, a, { title: source.title, from, to, reader: engine?.name, rough: engine?.rough, judge: judge?.name, judged, unread, chaptersB: b.length });
@@ -1014,6 +1021,15 @@ $('mode').textContent = served
   ? 'Leave the translation empty to have a rough one made. Everything runs on this computer, and a whole novel takes a while.'
   : 'This page alone finds lines that are missing, added, repeated or left untranslated, and wrong names. It cannot read the translation back, so it misses most small wrong words. The full version, run on your computer, does that too. Your files stay in this browser.';
 if (served) { $('f-b').required = false; $('l-b').textContent = 'The translation, if you have one'; }
+const size = (n) => (n < 1e6 ? `${Math.ceil(n / 1e3)} KB` : `${(n / 1e6).toFixed(1)} MB`);
+for (const input of document.querySelectorAll('.file input')) {
+  const drop = input.previousElementSibling; const empty = drop.textContent;
+  input.onchange = () => {
+    const f = input.files[0]; drop.textContent = f ? `${f.name}, ${size(f.size)}` : empty; drop.classList.toggle('picked', Boolean(f));
+  };
+  input.ondragenter = () => drop.classList.add('over');
+  input.ondragleave = input.ondrop = () => drop.classList.remove('over');
+}
 $('example').onclick = () => { data = structuredClone(EXAMPLE); report(true); };
 $('form').onsubmit = async (event) => {
   event.preventDefault(); const say = (t) => { $('status').textContent = t; };
@@ -1035,6 +1051,7 @@ $('form').onsubmit = async (event) => {
 async function ask(a, b, from, to, say) {
   const pack = async (f) => { if (!f) return null; const u = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return { name: f.name, data: btoa(s) }; };
   const r = await fetch('/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: await pack(a), target: await pack(b), from, to }) });
+  if (!r.ok) throw new Error((await r.text()) || `The check could not start (error ${r.status}).`);
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader(); let rest = '';
   for (;;) {
     const { done, value } = await reader.read(); rest += value ?? ''; const lines = rest.split('\n'); rest = lines.pop();

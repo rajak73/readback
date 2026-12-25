@@ -15,3 +15,8 @@ export function page({ data = null, example = null, served = false } = {}) {
   return read('web/index.html').replace('<html lang="en">', () => `<html lang="en" data-served="${served ? 'yes' : 'no'}">`).replace('/*STYLE*/', () => read('web/style.css')).replace('id="data">null<', () => `id="data">${safe(data)}<`).replace('/*SCRIPT*/', () => script);
 }
 const safe = (x) => JSON.stringify(x).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
+
+/** The served page answers this computer only. Checking the host also stops other websites that point their own name here. */
+export function allowed({ host, origin }, port) {
+  return [`127.0.0.1:${port}`, `localhost:${port}`].includes(host) && (!origin || origin === `http://${host}`);
+}

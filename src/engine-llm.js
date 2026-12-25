@@ -18,7 +18,7 @@ const parse = (text) => { try { return JSON.parse(text.replace(/^\s*```(?:json)?
 
 export const PROVIDERS = {
   anthropic: {
-    key: 'ANTHROPIC_API_KEY', model: 'claude-opus-5-6', base: 'https://api.anthropic.com',
+    key: 'ANTHROPIC_API_KEY', model: 'claude-opus-5-5', base: 'https://api.anthropic.com',
     async ask({ base, key, model, system, user, schema, options }) {
       const headers = { 'x-api-key': key, 'anthropic-version': '2023-06-01' };
       const body = { model, max_tokens: 16000, system, messages: [{ role: 'user', content: user }], output_config: { format: { type: 'json_schema', schema } } };
