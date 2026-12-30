@@ -21,12 +21,31 @@ readback translate book.docx                 translate, then check
   --judge                check only: also have the paid model read every line
   --words words.csv      your own word list: original,translation on each line
   --style "text"         what the translator should know about your voice
+  --port number          port for the local page (default: any free port)
   --yes                  do not stop to show how much text goes to the paid model
 
 Without --provider everything runs on this computer, free. That translation is
 rough. It is good enough to read back a book, not to publish one.`;
 
-const { values: o, positionals: [job, first, second] } = parseArgs({ allowPositionals: true, options: { from: { type: 'string', default: 'en' }, to: { type: 'string', default: 'fr' }, out: { type: 'string' }, provider: { type: 'string' }, model: { type: 'string' }, url: { type: 'string' }, judge: { type: 'boolean' }, words: { type: 'string' }, style: { type: 'string' }, yes: { type: 'boolean' }, port: { type: 'string', default: '0' }, help: { type: 'boolean' } } });
+let parsed;
+try {
+  parsed = parseArgs({ allowPositionals: true, options: { from: { type: 'string', default: 'en' }, to: { type: 'string', default: 'fr' }, out: { type: 'string' }, provider: { type: 'string' }, model: { type: 'string' }, url: { type: 'string' }, judge: { type: 'boolean' }, words: { type: 'string' }, style: { type: 'string' }, yes: { type: 'boolean' }, port: { type: 'string', default: '0' }, help: { type: 'boolean' } } });
+} catch (e) {
+  if (e?.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') {
+    const opt = e.message.match(/--?[\w-]+/)?.[0];
+    console.error(opt ? `There is no option ${opt}.` : e.message);
+    console.log(HELP);
+    process.exitCode = 1;
+  } else if (e?.code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
+    const opt = e.message.match(/--?[\w-]+/)?.[0];
+    console.error(opt ? `${opt} needs a value${opt === '--to' ? ', such as --to fr' : ''}.` : e.message);
+    console.log(HELP);
+    process.exitCode = 1;
+  } else {
+    throw e;
+  }
+}
+const { values: o = {}, positionals: [job, first, second] = [] } = parsed ?? {};
 const say = (t) => process.stderr.write(`${process.stderr.isTTY ? '\r\x1b[K' : ''}${t}${process.stderr.isTTY ? '' : '\n'}`);
 let lastSaid = 0;
 const progress = (step, done, all) => { if (process.stderr.isTTY || done >= all || Date.now() - lastSaid > 15000) { lastSaid = Date.now(); say(all > 1 ? `${step}: ${done} of ${all}` : step); } };
@@ -102,4 +121,4 @@ async function serve() {
   });
   server.listen(Number(o.port), '127.0.0.1', () => console.log(`Open http://127.0.0.1:${server.address().port} in your browser. Press Ctrl+C here to stop.`));
 }
-main().catch((e) => { say(''); console.error(e.code === 'ENOENT' ? `There is no file at ${e.path}.` : e.message); process.exitCode = 1; });
+if (parsed) main().catch((e) => { say(''); console.error(e.code === 'ENOENT' ? `There is no file at ${e.path}.` : e.message); process.exitCode = 1; });
