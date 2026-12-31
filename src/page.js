@@ -7,7 +7,7 @@ const plain = (code, file) => {
   if (leftover) throw new Error(`Unsupported import/export statement left in ${file}: ${leftover[0].trim()}`);
   return output;
 };
-const CODE = ['src/zip.js', 'src/book.js', 'src/words.js', 'src/lexicon.js', 'src/align.js', 'src/weights.js', 'src/checks.js', 'src/run.js', 'web/app.js'];
+const CODE = ['src/zip.js', 'src/book.js', 'src/words.js', 'src/lexicon.js', 'src/align.js', 'src/weights.js', 'src/checks.js', 'src/run.js'];
 
 export function page({ data = null, example = null, served = false } = {}) {
   // Each file keeps its own names, and passes on only what it exports.
@@ -19,9 +19,10 @@ export function page({ data = null, example = null, served = false } = {}) {
       if (previous) throw new Error(`Duplicate export "${name}" in ${previous} and ${f}`);
       owners.set(name, f);
     }
-    return f === 'web/app.js' ? plain(code, f) : `const { ${names.join(', ')} } = (() => {\n${plain(code, f)}\nreturn { ${names.join(', ')} };\n})();`;
+    return `const { ${names.join(', ')} } = (() => {\n${plain(code, f)}\nreturn { ${names.join(', ')} };\n})();`;
   });
-  const script = `(() => {\n'use strict';\nconst EXAMPLE = ${safe(example)};\n${parts.join('\n')}\n})();`;
+  const app = plain(read('web/app.js'), 'web/app.js');
+  const script = `(() => {\n'use strict';\nconst EXAMPLE = ${safe(example)};\nfunction bookTools() {\n${parts.join('\n')}\nreturn { readBook, review };\n}\n${app}\n})();`;
   if (/<\/script/i.test(script)) throw new Error('The code would close its own script tag.');
   return read('web/index.html').replace('<html lang="en">', () => `<html lang="en" data-served="${served ? 'yes' : 'no'}">`).replace('/*STYLE*/', () => read('web/style.css')).replace('id="data">null<', () => `id="data">${safe(data)}<`).replace('/*SCRIPT*/', () => script);
 }

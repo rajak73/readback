@@ -47,7 +47,7 @@ export async function review(source, target, { from, to, engine, judge, glossary
     let i = 0; back = b.map((c) => ({ paras: c.paras.map((p) => p.map(() => got[i++])) }));
   }
   onProgress?.('Matching', 0, 1);
-  const found = examine(align(a, b, back), { english: from === 'en', glossary });
+  const found = examine(align(a, b, back, onProgress), { english: from === 'en', glossary });
   let judged = 0; let unread = 0;
   if (judge) {
     const pairs = found.rows.filter((r) => r.a.length && r.b.length);
