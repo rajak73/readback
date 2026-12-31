@@ -38,7 +38,8 @@ try {
     process.exitCode = 1;
   } else if (e?.code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
     const opt = e.message.match(/--?[\w-]+/)?.[0];
-    console.error(opt ? `${opt} needs a value${opt === '--to' ? ', such as --to fr' : ''}.` : e.message);
+    const missing = /argument missing/.test(e.message);
+    console.error(!opt ? e.message : missing ? `${opt} needs a value${opt === '--to' ? ', such as --to fr' : ''}.` : `${opt} does not take a value.`);
     console.log(HELP);
     process.exitCode = 1;
   } else {
