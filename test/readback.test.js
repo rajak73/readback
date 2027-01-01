@@ -9,6 +9,7 @@ import { align, split } from '../src/align.js';
 import { examine, nameTable, namesIn } from '../src/checks.js';
 import { review, translateBook, withStore } from '../src/run.js';
 import { llmEngine } from '../src/engine-llm.js';
+import { patchWorker } from '../src/engine-local.js';
 import { page, allowed } from '../src/page.js';
 
 const bytes = (s) => new TextEncoder().encode(s);
@@ -68,6 +69,14 @@ test('a Word file is read, with struck-out text left out', async () => {
   const xml = '<w:document><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Start</w:t></w:r></w:p><w:p w:rsidR="1"><w:r><w:t xml:space="preserve">She said </w:t></w:r><w:del><w:r><w:delText>no</w:delText></w:r></w:del><w:ins><w:r><w:t>yes &amp; left.</w:t></w:r></w:ins></w:p><w:p/></w:body></w:document>';
   const b = await readBook(makeZip([['word/document.xml', xml]]), 'my book.docx');
   assert.equal(b.title, 'my book'); assert.deepEqual(b.chapters, [{ title: 'Start', paras: ['She said yes & left.'], front: false }]);
+});
+test('an OpenDocument file keeps visible paragraphs and skips deletions, notes and comments', async () => {
+  const xml = '<office:text><text:tracked-changes><text:deletion><text:p>Deleted</text:p></text:deletion></text:tracked-changes>' +
+    '<text:p text:style-name="Empty"/><text:h text:outline-level="2">Start</text:h>' +
+    '<text:p>She<text:s/>said<text:note><text:note-body><text:p>Footnote</text:p></text:note-body></text:note> yes.</text:p>' +
+    '<text:p>He<text:tab/>left<office:annotation><text:p>Comment</text:p></office:annotation><text:line-break/>&amp; <text:span>returned.</text:span></text:p></office:text>';
+  const b = await readBook(makeZip([['content.xml', xml]]), 'book.odt');
+  assert.deepEqual(b.chapters, [{ title: 'Start', paras: ['She said yes.', 'He left & returned.'], front: false }]);
 });
 test('an e-book written here reads back the same', async () => {
   const b = { title: 'Élan & co', chapters: [{ title: 'Un', paras: ['« Oui », dit-elle.', '1 < 2'], front: false }, { title: 'Deux', paras: ['Fin.'], front: false }] };
@@ -174,6 +183,12 @@ test('other providers work through the common form, and a bad key is said plainl
   assert.deepEqual(await e.translate(['a'], { from: 'fr', to: 'en' }), ['x']); assert.equal(seen[0].url, 'http://localhost:1/v1/chat/completions');
   await assert.rejects(llmEngine({ key: 'bad', pause: 1, fetcher: server(() => 401) }).translate(['a'], { from: 'fr', to: 'en' }), /key was not accepted/); assert.throws(() => llmEngine({}), /ANTHROPIC_API_KEY/);
 });
+test('the local worker reads the WASM file using a native path', () => {
+  const source = 'const buffer = await readFile(url.pathname);';
+  assert.equal(patchWorker(source), "const buffer = await readFile(require('node:url').fileURLToPath(url));");
+  assert.throws(() => patchWorker('const buffer = await readFile(path);'), /expected file read/);
+});
+
 test('translating keeps chapters and uses the word list', async () => {
   const src = { title: 'T', chapters: [{ title: 'A', paras: ['We saw Mary.', 'Then Mary left.'], front: false }] }; const seen = [];
   const engine = llmEngine({ key: 'k', pause: 1, fetcher: server((l) => claude(l.map((x) => ({ id: x.id, text: x.text === 'Mary' ? 'Marie' : `fr:${x.text}` }))), seen) });

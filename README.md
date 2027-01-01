@@ -18,7 +18,7 @@ node src/cli.js check book.docx translation.epub # makes report.html
 node src/cli.js translate book.docx --to fr      # translates first, then checks
 ```
 
-It reads .docx, .epub, .txt and .md. Results go into a folder next to your book. A stopped job goes on where it was. A 500-page novel takes roughly ten minutes to read back on a 4-core machine.
+It reads .docx, .odt, .epub, .txt and .md. Results go into a folder next to your book. A stopped job goes on where it was. A 500-page novel takes roughly ten minutes to read back on a 4-core machine.
 
 ### With a paid AI model
 

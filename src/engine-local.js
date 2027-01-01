@@ -22,8 +22,14 @@ async function get(url, say) {
 }
 async function save(path, bytes) { await writeFile(`${path}.part`, bytes); await rename(`${path}.part`, path); }
 
+export function patchWorker(source) {
+  const call = 'readFile(url.pathname)';
+  if (!source.includes(call)) throw new Error('The translation worker does not contain the expected file read.');
+  return source.replace(call, "readFile(require('node:url').fileURLToPath(url))");
+}
+
 async function engineFolder(say) {
-  const dir = join(FOLDER, 'engine-0.4.9');
+  const dir = join(FOLDER, 'engine-0.4.9-1');
   if (await there(join(dir, 'package.json'))) return dir;
   const packed = await get(ENGINE, say);
   if (sha(packed) !== ENGINE_SHA256) throw new Error('The downloaded engine is not the expected file, so it was not used.');
@@ -32,7 +38,10 @@ async function engineFolder(say) {
   for (let at = 0; at + 512 <= tar.length && tar[at];) {
     const name = tar.toString('utf8', at, at + 100).replace(/\0.*$/, ''); const size = parseInt(tar.toString('utf8', at + 124, at + 136), 8);
     const file = name.match(/^package\/worker\/([\w-]+\.(?:js|wasm))$/)?.[1];
-    if (file) await save(join(dir, file), tar.subarray(at + 512, at + 512 + size));
+    if (file) {
+      const bytes = tar.subarray(at + 512, at + 512 + size);
+      await save(join(dir, file), file === 'translator-worker.js' ? patchWorker(bytes.toString('utf8')) : bytes);
+    }
     at += 512 + Math.ceil(size / 512) * 512;
   }
   await save(join(dir, 'package.json'), '{"type":"commonjs"}');

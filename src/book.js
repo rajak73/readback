@@ -115,6 +115,18 @@ async function fromDocx(bytes) {
   return chaptersFrom(blocks);
 }
 
+async function fromOdt(bytes) {
+  const xml = await openZip(bytes).text('content.xml');
+  if (!xml) throw new Error('This is not an OpenDocument text file that can be read.');
+  const blocks = [];
+  const visible = xml.replace(/<(text:tracked-changes|text:note|office:annotation)(?=[\s>])[^>]*(?<!\/)>[\s\S]*?<\/\1>/g, '');
+  for (const [, tag, attrs, body] of visible.matchAll(/<text:([hp])((?:\s[^>]*)?)(?<!\/)>([\s\S]*?)<\/text:\1>/g)) {
+    const t = tidy(decode(body.replace(/<text:(?:s|tab|line-break)\b[^>]*\/>/g, ' ').replace(/<[^>]*>/g, '')));
+    if (/[\p{L}\d]/u.test(t)) blocks.push({ text: t, heading: tag === 'h' && /\btext:outline-level=["'][1-3]["']/.test(attrs) });
+  }
+  return chaptersFrom(blocks);
+}
+
 function plain(bytes) {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
 }
@@ -125,8 +137,9 @@ export async function readBook(bytes, name) {
   let book;
   if (kind === 'epub') book = await fromEpub(bytes);
   else if (kind === 'docx') book = { chapters: await fromDocx(bytes) };
+  else if (kind === 'odt') book = { chapters: await fromOdt(bytes) };
   else if (['txt', 'md', 'text'].includes(kind)) book = { chapters: fromText(plain(bytes)) };
-  else throw new Error(`Give a .docx, .epub, .txt or .md file. A .${kind} file cannot be read yet.`);
+  else throw new Error(`Give a .docx, .odt, .epub, .txt or .md file. A .${kind} file cannot be read yet.`);
   if (!book.chapters.length) throw new Error(`No text was found in ${name}.`);
   return { title: book.title || name.replace(/^.*[\\/]/, '').replace(/\.\w+$/, ''), chapters: book.chapters };
 }
