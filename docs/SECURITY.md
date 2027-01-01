@@ -1,0 +1,35 @@
+# Security
+
+## Report a problem
+
+Use **Report a vulnerability** on the repository's [Security tab](https://github.com/rajak73/readback/security). The report stays private. Please do not attach a manuscript; a small made-up file that shows the problem is better.
+
+## What Readback protects
+
+An unpublished manuscript, and the key to a paid AI model. It reads files that may be damaged or made to cause harm, and it runs on the computer of someone who is not a security expert.
+
+| Risk | What is done | Test |
+|---|---|---|
+| A small file that unpacks to a huge one | Everything read from one file counts towards a single limit of 200 MB | `security.test.js` |
+| A file made to keep the reader busy | Tags are read in one pass, also when they are never closed | `security.test.js` |
+| A text too big to compare | At most 20 million letters in a book. A chapter that would need too much memory is refused | `security.test.js` |
+| A path inside an archive that points elsewhere | Files inside a book are never written to disk | By design |
+| Text from a book running as code in a report | The text is stored as data and shown as text. The page's security policy blocks outside scripts and connections | `readback.test.js` |
+| A spreadsheet formula in the reviewer's sheet | A cell that starts like a formula gets an apostrophe in front, so it stays text | By design |
+| Another website using the local page | The server listens on this computer only, and checks the host and origin of each request | `readback.test.js` |
+| Other accounts on the computer reading results | Files are created for the owner only (mode 0600) | `security.test.js` |
+| The book or key sent without encryption | `http://` addresses are refused, except on this computer | `security.test.js` |
+| A provider passing the request on to another address | Redirects are not followed | `security.test.js` |
+| A key shown in an error message | It is replaced before the message is shown | `security.test.js` |
+| A changed engine download | The engine must match a SHA-256 in the code | By design |
+| A dead translation thread | The job ends with an error, and is never reported as finished | `engine-local.test.js` |
+
+## Known limits
+
+- **Model files are only partly verified.** Mozilla publishes a SHA-256 for each main model file, and Readback checks it. It publishes none for the smaller files beside it, and the hashes come from the same server as the files. These rest on the encrypted connection.
+- **The engine is old.** Readback uses `bergamot-translator` 0.4.9. The last push to its repository was in May 2024.
+- **Other programs on your computer can use the local page** while it runs. It has no password.
+- **`--url` is trusted.** Your key and your text go to the address you give.
+- **Results are not encrypted.** See [PRIVACY.md](PRIVACY.md).
+- **A long book takes long.** A large file within the limits can still keep one processor busy for many minutes. Closing the tab, or Ctrl+C, stops it.
+- Readback has not had an outside security review.

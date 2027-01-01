@@ -1,0 +1,48 @@
+# Privacy
+
+What happens to your manuscript depends on how you run Readback. This page describes version 0.1.0 as tested on 2 January 2027.
+
+| How you run it | Who receives your text | What stays behind |
+|---|---|---|
+| The web page | Nobody. The comparison runs in your browser | Your marks, without any words of the book |
+| The local page (`node src/cli.js`) | Nobody | Your marks, as above. Nothing of your book is written to your disk |
+| The command line, free engine | Nobody | A folder with the results, next to your book |
+| The command line with a paid AI model | The provider you name | The same folder, and whatever the provider keeps |
+
+Readback has no account, no analytics and no server of its own.
+
+## The web page
+
+Your files are read by the page in your browser and are not uploaded. GitHub hosts the page, so GitHub can see that your computer opened it.
+
+When you mark a line as fine or to fix, the browser remembers the mark under the chapter and paragraph number and a short code. The code is calculated from the line, and the line itself is not stored. Marks stay until you clear this site's data in your browser. Marks made before 2 January 2027 were stored with the book's title and the first words of each line. They are replaced the next time you open that book's report on the new page.
+
+## The free engine
+
+The first time, Readback downloads the translation engine from npm and the language models from Mozilla's storage at Google. Those services see your internet address and which languages you chose. They do not see your text. After that, the free engine needs no connection.
+
+## The results folder
+
+| File | What it holds |
+|---|---|
+| `report.html` | The whole book and its translation, side by side |
+| `work.jsonl` | Lines already translated or read back, so that a stopped job can go on |
+| `translation.epub`, `translation.txt`, `words.csv` | Only when Readback made the translation |
+
+- These files are plain text, not encrypted. On macOS and Linux only your own account, and an administrator, can open them. On Windows they follow the rules of the folder they are in.
+- **Nothing is deleted automatically**, also when a job is stopped halfway.
+- `readback clean folder` removes `work.jsonl`. Delete the folder yourself when you no longer need the results.
+- Deleting a file does not wipe the disk. Backups and synced folders may keep copies.
+- Anyone you send `report.html` to has the whole book.
+
+## Paid AI models
+
+Nothing is sent unless you name a provider with `--provider` and confirm with `--yes`. Without `--yes`, Readback only shows the address and roughly how much text it would send.
+
+| Command | What is sent |
+|---|---|
+| `translate` | The whole book, its names, your style note, then each line with its translation |
+| `check --judge` | Each line of the book with its translation |
+| `check` without `--judge` | Nothing, unless the free engine lacks the language pair. Then the whole translation is sent to be read back |
+
+What the provider does with your text, and for how long it keeps it, is set by the provider's terms. Read them before you send an unpublished book. Your key is read from the environment, sent only to the address you chose, and never written to a file.

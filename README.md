@@ -18,7 +18,7 @@ node src/cli.js check book.docx translation.epub # makes report.html
 node src/cli.js translate book.docx --to fr      # translates first, then checks
 ```
 
-It reads .docx, .odt, .epub, .txt and .md. Results go into a folder next to your book. A stopped job goes on where it was. A 500-page novel takes roughly ten minutes to read back on a 4-core machine.
+It reads .docx, .odt, .epub, .txt and .md. Results go into a folder next to your book, and a stopped job goes on where it was. `node src/cli.js clean folder` removes the work file it leaves there. A 500-page novel takes roughly ten minutes to read back on a 4-core machine.
 
 ### With a paid AI model
 
@@ -30,7 +30,7 @@ node src/cli.js check book.docx translation.epub --provider anthropic --judge
 node src/cli.js translate book.docx --to fr --provider anthropic
 ```
 
-Other services that speak the common `chat/completions` form work with `--provider compatible --url ... --model ...` and `READBACK_API_KEY`. The tool first shows how much text it would send, and starts only with `--yes`. The provider bills you, and the text of your book goes to them.
+Other services that speak the common `chat/completions` form work with `--provider compatible --url ... --model ...` and `READBACK_API_KEY`. The address must start with `https://`, unless it is on your own computer. The tool first shows how much text it would send, and starts only with `--yes`. The provider bills you, and the text of your book goes to them.
 
 ## What you get
 
@@ -66,6 +66,10 @@ We put known mistakes into French translations and counted how many were on the 
 - French, Spanish, German and Italian have two words for "you". A reading back into English hides a wrong one.
 - Bold, italics, pictures and footnotes are lost in the translation it makes.
 - The checks for "not", opposites, "he" and "she", and numbers in words need a book written in English. The free engine works to and from English only.
+
+## Your manuscript
+
+The web page and the free engine send your text to nobody. A paid model gets it only after you name the provider and add `--yes`. [PRIVACY.md](docs/PRIVACY.md) says what is kept, where, and how to remove it. [SECURITY.md](docs/SECURITY.md) says what is protected, what is not, and how to report a problem.
 
 ## Rights
 
