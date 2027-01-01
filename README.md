@@ -34,7 +34,7 @@ Other services that speak the common `chat/completions` form work with `--provid
 
 ## What you get
 
-- **Lines to check:** the most doubtful first, each with your line, what the translation says in your language, and why it is on the list. You mark each one fine or to fix.
+- **Lines to check:** the most doubtful first, each with your line, what the translation says in your language, and why it is on the list. You mark each one fine or to fix. Everything an AI model reports and every break of your own word list is on it, however long that makes the list. If some lines could not be read back, the report says how many.
 - **A sheet for a native reader:** only the doubtful lines, so a paid reader does not have to read the whole book.
 - **Names:** every form each name takes in the translation.
 - **The whole book:** side by side.

@@ -58,25 +58,27 @@ export function examine(found, { english = true, glossary = [] } = {}) {
     const v = { r, a, t, back, ar: new Set(a.map((x) => root(x.w))), tr: new Set(t.map((x) => root(x.w))) };
     v.near = new Set(t.map((x) => fold(x.w).slice(0, 4))); v.nearA = new Set(a.map((x) => fold(x.w).slice(0, 4)));
     if (back) v.br = new Set(back.map((x) => root(x.w)));
+    // Nothing came back for this line, so its words cannot be measured like those of the other lines.
+    v.blind = read && t.length > 0 && !back;
     return v;
   });
   const linked = (map, r, has) => map?.get(r)?.some((l) => l.n >= 3 && has.has(l.b));
   const sameStart = (r, near) => r.length > 3 && near.has(r.slice(0, 4));
   // Was this word of the original carried over? And does this word of the translation come from somewhere?
-  const kept = (v, r) => v.br?.has(r) || (r.length > 2 && v.tr.has(r)) || linked(links, r, v.tr) || (!read && sameStart(r, v.near)) || (v.br && sameStart(r, v.near));
+  const kept = (v, r) => v.br?.has(r) || (r.length > 2 && v.tr.has(r)) || linked(links, r, v.tr) || sameStart(r, v.near);
   const from = (v, r) => (v.br ? v.ar.has(r) : fromTarget(v, r));
   const fromTarget = (v, r) => (r.length > 2 && v.ar.has(r)) || linked(backLinks, r, v.ar) || sameStart(r, v.nearA);
   const track = (field, pick, test) => {
     const seen = new Map(); let yes = 0; let all = 0;
     for (const v of views) {
-      if (!v.a.length || !v.t.length) continue;
+      if (!v.a.length || !v.t.length || v.blind) continue;
       const list = []; const used = new Set();
       for (const x of pick(v)) { const r = root(x.w); if (used.has(r)) continue; used.add(r); const ok = Boolean(test(v, r)); list.push({ x, r, ok }); const s = seen.get(r) ?? [0, 0]; s[0] += ok; s[1]++; seen.set(r, s); yes += ok; all++; }
       v[field] = list;
     }
     const base = all ? yes / all : 0.7;
     // How often this word is carried over in the rest of the book, leaving this line out.
-    return (r, ok) => { const [y, n] = seen.get(r); return Math.min(0.98, (y - ok + 3 * base) / (n - 1 + 3)); };
+    return (r, ok) => { const [y, n] = seen.get(r) ?? [0, 1]; return Math.min(0.98, (y - ok + 3 * base) / (n - 1 + 3)); };
   };
   const rateA = track('keptA', (v) => v.a, kept); const rateB = track('fromB', (v) => v.back ?? v.t, from); const rateT = track('fromT', (v) => v.t, fromTarget);
   const judge = (list, rate) => {
@@ -115,7 +117,7 @@ export function examine(found, { english = true, glossary = [] } = {}) {
       f.short = Math.max(0, -lengthGap - 0.25) * 2; f.long = Math.max(0, lengthGap - 0.25) * 2;
 
       // One sentence of several with almost nothing of it in the translation.
-      if (r.a.length > 1) for (const s of r.a) {
+      if (r.a.length > 1 && !v.blind) for (const s of r.a) {
         const own = new Set(words(s).map((x) => root(x.w))); const list = v.keptA.filter((k) => own.has(k.r)); const hits = list.filter((k) => k.ok).reduce((n, k) => n + 1 / (1 + 4 * inShare(k.r)), 0);
         if (list.length >= 4 && hits / list.length < 0.3) { f.partMissing = 1; add('missing', `Part of this seems to be missing: “${clip(s)}”`); break; }
       }
@@ -171,11 +173,14 @@ export function examine(found, { english = true, glossary = [] } = {}) {
       if (r.b.length > 1 && r.b.some((s, i) => s.length > 12 && r.b.indexOf(s) < i) && new Set(r.a).size === r.a.length) { f.repeated = 1; add('repeated', 'The translation says this twice.'); }
     }
     r.features = f;
-    reasons.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind)); reasons.length = Math.min(3, reasons.length);
-    const w = WEIGHTS[read ? 'read' : 'plain'];
+    reasons.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
+    const w = WEIGHTS[read && !v.blind ? 'read' : 'plain'];
     let sum = w.start; for (const k in f) sum += (w[k] ?? 0) * f[k];
     r.chance = 1 / (1 + Math.exp(-sum));
+    if (v.blind && r.a.length && !reasons.length) add('meaning', 'This line could not be read back, so only its names, figures and length were checked.');
     if (r.a.length && r.b.length && !reasons.length) add('meaning', r.lost.length || r.extra.length ? 'The words do not match your line as well as elsewhere in the book.' : 'Nothing stands out.');
+    // Three reasons are enough to read, but a break of the author's own word list is always told.
+    r.reasons = reasons.filter((x, i) => i < 3 || x.kind === 'term');
     previous = r;
   }
   return found;

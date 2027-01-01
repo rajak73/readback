@@ -107,8 +107,8 @@ async function fromDocx(bytes) {
   const xml = await openZip(bytes).text('word/document.xml');
   if (!xml) throw new Error('This is not a Word document that can be read.');
   const blocks = [];
-  // Text struck out in tracked changes is left out, and text put in is kept.
-  for (const [p] of xml.replace(/<w:del\b[\s\S]*?<\/w:del>/g, '').matchAll(/<w:p\b(?:[^>]*[^/])?>[\s\S]*?<\/w:p>/g)) {
+  // Text struck out in tracked changes is left out, and text put in is kept. A self-closing <w:del/> holds no text.
+  for (const [p] of xml.replace(/<w:del(?=[\s>])[^>]*(?<!\/)>[\s\S]*?<\/w:del>/g, '').matchAll(/<w:p\b(?:[^>]*[^/])?>[\s\S]*?<\/w:p>/g)) {
     const t = tidy(decode(p.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, '').replace(/<w:(tab|br|cr)\b[^>]*>/g, ' ').replace(/<w:noBreakHyphen\/>/g, '-').replace(/<w:instrText[\s\S]*?<\/w:instrText>/g, '').replace(/<[^>]*>/g, '')));
     if (/[\p{L}\d]/u.test(t)) blocks.push(/<w:pStyle w:val="(Heading|Titre|berschrift|Ttulo|Titolo)\s?[1-3]"/i.test(p) ? { text: t, heading: true } : { text: t });
   }
