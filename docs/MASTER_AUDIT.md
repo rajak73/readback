@@ -224,6 +224,8 @@ Not checked in this phase: a live call to a paid provider (no key was used), Win
 
 ## 9. Fixed since the audit
 
+### Reports that mislead, and jobs that hang
+
 The six defects in the summary are fixed, each with a test that failed before the change. Nothing about the weights or the scoring of ordinary lines was changed.
 
 | Defect | What happens now |
@@ -250,3 +252,21 @@ Chapter pairing was measured on the whole of *Jane Eyre* (38 chapters) and its F
 This is one book in one language pair.
 
 The benchmark in section 6 was run again on the fixed code with the same planted mistakes and the same reading back. Every number is the same: 142 of 260 found, 423 of 622 listed lines without a planted mistake, and the same count in every score band. The fixes did not change how ordinary lines are judged.
+
+### Security and privacy
+
+Every risk in section 4 that was reproduced is fixed, each with a test.
+
+| Risk | What happens now |
+|---|---|
+| Small files that freeze the reader | Tags are read in one pass. Before, fourteen kinds of hostile input took about four times as long when doubled. One of them, a long run of dots, was in sentence splitting and had been missed by the audit. An EPUB page with 200,000 open comments, more than twice the largest in section 4, is read in well under a second |
+| Unpacking limit per entry | One limit of 200 MB for everything read from a file, and 20 million letters of text in a book |
+| Results readable by others | Files are created for the owner only, and files from earlier runs are closed on the next run. `clean` removes the work file, and only if Readback made it |
+| Manuscript text in the browser | Marks are kept under a code. Marks from before are moved over and their text removed |
+| Unencrypted providers | `http://` is refused, except on this computer. Redirects are not followed |
+| Keys in error messages | Replaced before the message is shown |
+| Model files without a pinned hash | Not fixed. Mozilla publishes a hash for 112 main model files and for none of the 228 smaller files beside them. `docs/SECURITY.md` says so |
+
+The new reader was compared with the old one on two EPUB and two text editions of *Jane Eyre*, the same books as Word and ODT files, 150,000 random lines and 16,000 random documents. The results were the same in every case, so the accuracy numbers above still hold.
+
+Still open from section 3: tracked moves (6), text boxes (7), UTF-16 files (8), and the provider and port problems (11 to 14).

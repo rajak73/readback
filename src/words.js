@@ -1,15 +1,15 @@
 // Splits text into sentences and words, and reads numbers written as words in English.
 const ABBREVIATION = /(?:^|[\s("“‘«'’—-])(?:Mr|Mrs|Ms|Dr|St|Mt|Prof|Rev|Hon|Capt|Col|Gen|Lt|Sgt|Maj|Sr|Jr|vs|etc|cf|No|Nos|Vol|pp|M|MM|Mme|Mlle|Mgr|Me|Hr|Fr|Frl|Sra|Srta|Sig|Dott|Dña|D|\p{Lu})\.$/u;
-const TERMINATOR = /([.!?…]+[\s\u00a0\u202f]?[»]|[.!?…]+["”’')\]]*|[.!?…]*[。！？]+[」』”]*)(\s+)(?=(?:[—–-]\s?)?["“‘«¿¡'(\[„‚*_]*\s?[\p{Lu}\d])/gu;
+const TERMINATOR = /((?<![.!?…])[.!?…]+[\s\u00a0\u202f]?[»]|(?<![.!?…])[.!?…]+["”’')\]]*|(?:(?<![.!?…])[.!?…]+|(?<![.!?…。！？]))[。！？]+[」』”]*)(\s+)(?=(?:[—–-]\s?)?["“‘«¿¡'(\[„‚*_]*\s?[\p{Lu}\d])/gu;
 
 export function sentences(paragraph) {
   const out = [];
   let from = 0;
   for (const m of paragraph.matchAll(TERMINATOR)) {
     const upto = m.index + m[1].length;
-    const piece = paragraph.slice(from, upto);
-    if (m[1] === '.' && ABBREVIATION.test(piece)) continue;
-    out.push(piece.trim());
+    // The longest abbreviation has five letters, so the end of the sentence is enough to look at.
+    if (m[1] === '.' && ABBREVIATION.test(paragraph.slice(Math.max(from, upto - 12), upto))) continue;
+    out.push(paragraph.slice(from, upto).trim());
     from = upto;
   }
   const rest = paragraph.slice(from).trim();

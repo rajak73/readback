@@ -2,8 +2,9 @@
 const u16 = (b, i) => b[i] | (b[i + 1] << 8);
 const u32 = (b, i) => (u16(b, i) | (u16(b, i + 2) << 16)) >>> 0;
 const MAX = 200 * 1024 * 1024; // a novel is never this big, so a larger one is a mistake or a trap
+const TOO_BIG = 'This file unpacks to more than 200 MB, so it was not opened.';
 
-async function inflate(bytes) {
+async function inflate(bytes, most) {
   const out = [];
   let size = 0;
   const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
@@ -11,7 +12,7 @@ async function inflate(bytes) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > MAX) { await reader.cancel(); throw new Error('This file unpacks to more than 200 MB, so it was not opened.'); }
+    if (size > most) { await reader.cancel(); throw new Error(TOO_BIG); }
     out.push(value);
   }
   return join(out);
@@ -38,6 +39,7 @@ export function openZip(bytes) {
     entries.set(name, { method: u16(bytes, at + 10), packed: u32(bytes, at + 20), start: u32(bytes, at + 42), locked: u16(bytes, at + 8) & 1 });
     at += 46 + nameLength + u16(bytes, at + 30) + u16(bytes, at + 32);
   }
+  let left = MAX; // for everything read from this file, since a small file can list one big page many times
   return {
     names: [...entries.keys()],
     async text(name) {
@@ -47,7 +49,9 @@ export function openZip(bytes) {
       const from = e.start + 30 + u16(bytes, e.start + 26) + u16(bytes, e.start + 28);
       const raw = bytes.subarray(from, from + e.packed);
       if (e.method !== 0 && e.method !== 8) throw new Error('This file is packed in a way this tool cannot read.');
-      return new TextDecoder().decode(e.method === 8 ? await inflate(raw) : raw);
+      const out = e.method === 8 ? await inflate(raw, left) : raw;
+      left -= out.length; if (left < 0) throw new Error(TOO_BIG);
+      return new TextDecoder().decode(out);
     },
   };
 }

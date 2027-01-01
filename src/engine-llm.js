@@ -5,12 +5,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function post(url, headers, body, { fetcher = fetch, tries = 5, pause = 1500 } = {}) {
   for (let n = 1; ; n++) {
     let r;
-    try { r = await fetcher(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); }
+    try { r = await fetcher(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), redirect: 'manual' }); }
     catch (e) { if (n >= tries) throw new Error(`Could not reach ${new URL(url).host} (${e.cause?.code ?? e.message}).`); await wait(pause * 2 ** n); continue; }
     if (r.ok) return r.json();
     const detail = (await r.text().catch(() => '')).slice(0, 300);
     if ((r.status === 429 || r.status >= 500) && n < tries) { await wait(Math.min(60000, Number(r.headers.get('retry-after')) * 1000 || pause * 2 ** n)); continue; }
-    const why = { 401: 'the key was not accepted', 403: 'the key may not do this', 404: 'the model name or address is wrong', 429: 'too many requests, or no credit left' }[r.status] ?? `error ${r.status}`;
+    const why = { 401: 'the key was not accepted', 403: 'the key may not do this', 404: 'the model name or address is wrong', 429: 'too many requests, or no credit left' }[r.status]
+      // Following it would hand the book and the key to an address nobody agreed to.
+      ?? (r.status < 400 ? 'it points to another address. If you trust that one, give it with --url' : `error ${r.status}`);
     throw new Error(`${new URL(url).host}: ${why}. ${detail}`);
   }
 }
@@ -50,15 +52,29 @@ export const PROMPTS = {
 const NAMES = new Intl.DisplayNames('en', { type: 'language' });
 export const languageName = (code) => { try { return NAMES.of(code); } catch { return code; } };
 
+const HERE = new Set(['localhost', '127.0.0.1', '[::1]']);
+function checkAddress(base) {
+  if (!URL.canParse(base)) throw new Error(`"${base}" is not a web address. It should start with https://.`);
+  const { protocol, hostname } = new URL(base);
+  if (protocol !== 'https:' && !HERE.has(hostname)) throw new Error(`${base} is not encrypted, so others on the way could read your book and your key. Use an address that starts with https://.`);
+}
+
 /** Returns an engine: { name, translate, judge, paragraphs, words, used }. The key is only ever sent to the provider's own address. */
 export function llmEngine({ provider = 'anthropic', key, model, base, fetcher, pause, atOnce = 4 }) {
   const p = PROVIDERS[provider];
   if (!p) throw new Error(`There is no provider called "${provider}". Use ${Object.keys(PROVIDERS).join(' or ')}.`);
   model ||= p.model; base ||= p.base;
   if (!base || !model) throw new Error('This provider needs an address (--url) and a model name (--model).');
+  checkAddress(base);
   if (!key && provider === 'anthropic') throw new Error(`Put your own key in ${p.key} first.`);
   const used = [0, 0];
-  const ask = async (system, user, schema) => { const r = await p.ask({ base, key, model, system, user, schema, options: { fetcher, pause } }); used[0] += r.used[0]; used[1] += r.used[1]; return r; };
+  const ask = async (system, user, schema) => {
+    const r = await p.ask({ base, key, model, system, user, schema, options: { fetcher, pause } }).catch((e) => {
+      // A server may repeat the key in its answer.
+      throw key ? new Error(e.message.replaceAll(key, '(your key)')) : e;
+    });
+    used[0] += r.used[0]; used[1] += r.used[1]; return r;
+  };
 
   /** Sends items in groups, checks that each came back, and asks again in smaller groups for those that did not. */
   async function each(items, { system, field, size, show, extra = '', onProgress, optional = false }) {
