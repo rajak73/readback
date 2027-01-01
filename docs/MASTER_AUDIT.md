@@ -1,0 +1,252 @@
+# Readback: Phase Zero audit
+
+Audited 2 January 2027 at commit `39e6004` on `main`. Sections 1 to 8 describe that commit. Section 9 lists what has been fixed since.
+
+Each finding is marked by how it was established:
+
+- **Reproduced**: triggered with a small test input on this commit.
+- **Read**: seen in the code, not triggered.
+
+## Summary
+
+The core is sound. It is about 1,200 lines of plain JavaScript with no packages to install, its alignment and scoring need no dictionary, and its README is unusually honest about limits. All 36 tests pass on Node 20, 22 and 24.
+
+It is not ready to be sold. Six defects can make a report look more complete than it is, which is the one thing this product promises not to do:
+
+1. Word files with tracked deletions can lose whole paragraphs without a message.
+2. Problems found by the paid AI model are dropped once the list is full, and the report does not say so.
+3. Word-list violations are detected, but on their own they do not get onto the list.
+4. When the reading back fails for some lines, the report does not say so.
+5. Books whose chapter counts match by chance can be paired chapter by chapter with the wrong chapters.
+6. If a translation worker stops, the job hangs forever.
+
+These should be fixed before any interface work, because a better interface would only present the wrong results more convincingly.
+
+## 1. Current architecture
+
+```
+web/app.js  (page and report) ──┐
+                                ├─ src/run.js ── src/align.js ── src/lexicon.js
+src/cli.js  (CLI, local server)─┘      │              └───────── src/words.js
+   │                                   └─ src/checks.js ── src/weights.js
+   ├─ src/book.js ── src/zip.js        reads .docx .odt .epub .txt .md, writes .epub
+   ├─ src/engine-local.js              Bergamot and Mozilla models, in worker threads
+   ├─ src/engine-llm.js                Anthropic, or any chat/completions service
+   └─ src/page.js                      bundles web/ and src/ into one HTML file
+```
+
+How a check runs: read both files, split into chapters, paragraphs and sentences, read the translation back (optional), align, collect signs for each line, turn them into a score, and list the top lines.
+
+Three ways to run it share the same comparison code:
+
+| Mode | Reads the translation back | Where the manuscript goes |
+|---|---|---|
+| Static page (`dist/readback.html`, GitHub Pages) | No | Stays in the browser |
+| CLI or local page, free engine | Yes, English pairs only | Stays on the computer |
+| CLI with `--provider` | Yes, and can judge each line | To the provider, after `--yes` |
+
+Design choices worth keeping: no dependencies, one comparison path for all modes, provider objects behind one interface, a strict content security policy, host and origin checks on the local server, and a pinned SHA-256 for the engine download.
+
+## 2. Existing functionality
+
+| Capability | State |
+|---|---|
+| Read .docx, .odt, .epub, .txt, .md | Works, with the gaps in section 3 |
+| Chapter, paragraph and sentence alignment | Works; see finding 5 |
+| Missing, added, repeated, untranslated lines | Works, strongest area |
+| Names, numbers, "not", opposites, he/she | Works; the last three need an English original and a reading back |
+| Word list (`--words`) | Detected, but not listed; finding 3 |
+| Report with marks, names table, side-by-side view | Works |
+| Sheet for a native reader (CSV) | Works, but leaves out the reading back and has no import |
+| Resume after a stop | Works for translation and reading back, not for the AI judge |
+| Cancel | Closing the tab stops a local-server check. There is no Cancel button |
+| Progress | Works in all modes |
+| Non-English pairs with the free engine | Not supported (issue #8) |
+
+## 3. Critical defects
+
+### Results that mislead
+
+| # | Finding | Evidence | Where |
+|---|---|---|---|
+| 1 | **Tracked deletions in Word remove kept text.** When a deleted paragraph mark is stored as a self-closing `<w:del/>`, everything up to the next `</w:del>` is removed. | Reproduced: a file with four kept paragraphs was read as one. | `src/book.js:111` |
+| 2 | **AI findings are cut off.** The list holds 8% of the lines, or 20 if that is more. Problems beyond that are dropped without a message. | Reproduced: the judge reported 60 problems, the list showed 20. | `src/run.js:75` |
+| 3 | **Word-list violations are not listed.** The `term` sign has no weight, so the score stays under the floor. `leftover`, `numberLost` and `partAdded` have no weight either. | Reproduced: 8 violations found, 0 listed. | `src/checks.js:156`, `src/weights.js` |
+| 4 | **Failed reading back is hidden.** A line with an empty reading back is scored as if the translation said nothing. | Reproduced: 90 of 180 lines failed. The report gave no count, and one failed line was explained as a lost "not". | `src/run.js:29` |
+| 5 | **Chapters are paired by position when the counts are equal.** An added preface plus a missing last chapter shifts every pair. Without a reading back, unequal counts also go wrong, because two chapters of one novel share so many words. | Reproduced on *Jane Eyre*: 0 of 38 chapters paired correctly. More cases in section 9. | `src/align.js:131` |
+| 6 | **A tracked move is read twice**, at its old and its new place. | Reproduced. | `src/book.js:111` |
+| 7 | **Text inside a text box cuts off the rest of its paragraph.** | Reproduced: "After box." was lost. | `src/book.js:111` |
+| 8 | **UTF-16 text files are read as noise** instead of being refused or decoded. | Reproduced. | `src/book.js:130` |
+
+### Jobs that fail badly
+
+| # | Finding | Evidence | Where |
+|---|---|---|---|
+| 9 | **A worker that exits hangs the job.** Only `error` is handled, not `exit`. | Reproduced: still waiting when stopped after 10 seconds. An earlier run waited over 90. | `src/engine-local.js:79` |
+| 10 | **The local server does not recover from a dead worker.** It keeps the broken engine. | Reproduced: the first check reported the error, the second never answered. | `src/cli.js:127` |
+| 11 | **The AI judge is not resumable.** | Reproduced: running one job twice sent all 180 pairs twice. The user pays again. | `src/run.js:54` |
+| 12 | **Provider calls have no timeout and cannot be cancelled.** | Reproduced: no abort signal is passed. | `src/engine-llm.js:8` |
+| 13 | **Malformed provider answers surface as code errors**, such as `Cannot read properties of undefined (reading 'filter')`. | Reproduced. | `src/engine-llm.js:10` |
+| 14 | **A port already in use prints a stack trace.** | Reproduced. | `src/cli.js:134` |
+
+## 4. Security and privacy risks
+
+| Risk | Severity | Evidence |
+|---|---|---|
+| **A small crafted file can freeze the reader.** Unclosed tags make the text patterns take quadratic time. An EPUB page of 160 KB took 37 seconds; one of 320 KB took 109 seconds. Word and ODT files are affected too. | High for any hosted version, medium locally | Reproduced: `src/book.js:76`, `:111`, `:122` |
+| **The unpacking limit is per entry, not per file.** A 19 KB EPUB that lists one page 15 times was accepted and became 300 MB of text. | High for any hosted version, medium locally | Reproduced: `src/zip.js:4`, `src/book.js:99` |
+| **The manuscript stays on disk.** `work.jsonl` keeps every translated and read-back line in plain text, and `report.html` holds the whole book. Both are created with open read permission, and nothing removes them or mentions it. | Medium | Reproduced: file mode 0644 |
+| **The browser keeps pieces of the manuscript.** Each mark is stored under a key with the first 40 characters of the line, plus the book title. On GitHub Pages every other project page under the same address can read them. | Medium | Read: `web/app.js:26`, `:40` |
+| **`--url` with `http://` sends the key and the book unencrypted**, and `--provider anthropic --url` sends the Anthropic key to any address given. | Medium | Reproduced: `src/engine-llm.js:57` |
+| **Model files have no pinned hash.** The expected hash comes from the same server as the file, and is skipped if absent. | Low | Read: `src/engine-local.js:55` |
+| **Provider error text is shown unfiltered.** A server that repeats the key would have it printed. | Low | Reproduced |
+| **Document text running as code in reports** | No issue found | Existing test passes |
+| **Path traversal** | No issue found | Archive entries are never written to disk |
+| **Other websites calling the local server** | No issue found | Host and origin are checked, and tested |
+
+Repository settings: `main` has no branch protection, and GitHub Actions are pinned to version tags, not commits. Workflow permissions are read-only by default, and secret scanning is on.
+
+Licences: GitHub reports MPL-2.0 for the engine and for Mozilla's translations repository. Today the user's computer downloads both, and Readback changes one line of the engine's worker file after the download. Shipping them inside a commercial package would mean distributing a modified MPL file, so this needs a proper licence review first. The last push to the engine repository was in May 2024, and Mozilla's older models repository is archived.
+
+## 5. Product limitations
+
+**What an author meets today**
+
+- The full version needs Node and a terminal. Most authors will only ever use the static page, which cannot read the translation back.
+- The start page explains what is checked and that files stay in the browser. It does not explain how long results are kept, and the modes are described in one paragraph of small text.
+- There is no Cancel button, and no stated size limit.
+- Borders of inputs and buttons have a contrast of 1.4 to 1 (1.5 in dark mode). The accessibility guideline for controls is 3 to 1. Text contrast passes, from 5.5 to 1 upward.
+
+**What a reviewer meets**
+
+- The marks are "fine" and "needs fixing". There are no comments or suggested wording in the report, and a filled-in sheet cannot be loaded back.
+- Findings are not graded. The report only counts lines with "a strong sign of a mistake" (score above 0.6).
+- Headings are recognised by Word's built-in styles in five languages. A book that uses its own style, such as "ChapterTitle", becomes one long chapter unless the titles themselves look like "Chapter 1".
+
+**Languages**
+
+- The page offers six languages. Accuracy has been measured on English to French only.
+
+## 6. Benchmark limitations
+
+The README's second row was repeated on this commit: the whole of *Jane Eyre* against its published French translation of 1854, with 20 planted mistakes of each of 13 kinds.
+
+| | README | This audit |
+|---|---|---|
+| Planted mistakes on the list | 139 of 260 | 142 of 260 (55%) |
+| Lines on the list with no planted mistake | 429 of 623 | 423 of 622 |
+
+The README's claim holds. By kind:
+
+| Found well | Found partly | Hardly found |
+|---|---|---|
+| Paragraph left out, 19 of 20 | Number changed, 13 | "Not" lost, 1 |
+| Left in English, 19 | Whole sentence wrong, 13 | One noun swapped, 1 |
+| Sentence left out, 17 | Name changed, 10 | |
+| Sentence said twice, 15 | Half a sentence left out, 8 | |
+| Sentence added, 14 | He turned into she, 6 | |
+| | Opposite word, 6 | |
+
+**The score is a risk score, not a probability.** It ranks lines in the right order, but its value is too high for this book:
+
+| Score | Lines | With a planted mistake |
+|---|---|---|
+| 0.01 to 0.1 | 6,392 | 99 (2%) |
+| 0.1 to 0.3 | 708 | 42 (6%) |
+| 0.3 to 0.6 | 296 | 53 (18%) |
+| 0.6 to 0.9 | 242 | 74 (31%) |
+| 0.9 to 1 | 141 | 77 (55%) |
+
+With no mistakes planted, 233 of 7,716 lines in this published translation still score above 0.6, which the report calls "a strong sign of a mistake". Some may be real mistakes or free translation. Nobody has checked them, so the true rate of false alarms is not known.
+
+Why these numbers cannot carry a public accuracy claim yet:
+
+1. **The same script planted the mistakes for tuning and for testing.** *Jane Eyre* was not used for tuning, but the kinds of mistakes and the way they are made are identical.
+2. **Only one language pair and one direction** were tested. `measure.js` has French to English built in.
+3. **Only one of the four README rows can be repeated from public files.** The two AI rows used a translation that is not included. The first row needs a machine translation the reader must make, and the steps are not written down.
+4. **The weights cannot be reproduced.** The script that fitted them is not in the repository.
+5. **The last README row did not use the product's own path.** A model followed the instructions on text files. The README says so.
+6. **No real mistakes marked by a person** have been used. Real-world precision, recall and reviewer time saved are not established.
+
+## 7. Prioritized recommendations
+
+The order differs from the roadmap in one way: the defects that mislead come before the interface.
+
+**Step 1. Make every report truthful** (small fixes, one test each)
+
+1. Read tracked deletions, moves and text boxes correctly (1, 6, 7), and decode UTF-16 (8).
+2. Never drop an AI finding or a word-list violation silently (2, 3).
+3. Report how many lines had no reading back, and do not score them as wrong (4).
+4. Always align chapters by content (5). Check with the benchmark that nothing else changes.
+5. End a job with an error when a worker exits, and start a new engine for the next check (9, 10).
+
+**Step 2. Make it safe for an unpublished manuscript**
+
+1. Put a total limit on unpacked size, and replace the quadratic patterns.
+2. Store marks without manuscript text.
+3. Create private files (mode 0600), say what is kept, and add a command that removes it.
+4. Refuse `http://` providers, except on this computer.
+5. Write `docs/SECURITY.md` and `docs/PRIVACY.md` from the tested behaviour.
+
+**Step 3. Evaluation before tuning**
+
+1. Build `scripts/evaluate.js` with separate development and held-out sets, precision, recall, F1 and top-K, for each kind of mistake and language pair.
+2. Add mistakes that `plant.js` does not make, and legitimate paraphrases.
+3. Only then adjust weights, and grade findings as strong, moderate or low.
+
+**Step 4. Author and reviewer experience**: clear modes, Cancel, size limits, visible controls, graded findings, comments and suggested wording, and a sheet that can be loaded back.
+
+**Step 5. Provider work**: timeouts, cancellation, a resumable judge, clear errors, a cost estimate, and a check of the default model name against current documentation.
+
+**Step 6. Reach**: pivoting through English (issue #8), measured performance at 100, 300 and 500 pages, CI on Windows and on Node 20 and 24, and branch protection.
+
+**Needs people, not code**: native readers to mark real translations, interviews with authors, publishers and agencies, and paid pilots. Until then, demand, price and real-world accuracy are hypotheses.
+
+## 8. Baseline test results
+
+Measured on a MacBook Air M1 with 8 GB of memory that was also running other programs, so treat times as upper bounds.
+
+| Check | Result |
+|---|---|
+| `npm test`, Node 20.20.2 | 36 passed, 0 failed |
+| `npm test`, Node 22.23.1 | 36 passed, 0 failed, 12.5 s |
+| `npm test`, Node 24.11.1 | 36 passed, 0 failed |
+| `npm run build` | Output identical to the committed `dist/readback.html` (405 KB) |
+| CI on `main` at this commit | Passed (Ubuntu, Node 22 only) |
+| Free engine, first use | 41 MB on disk; translated two test sentences correctly |
+| Whole novel, free engine: 188,000 words, 8,762 lines read back | 21 minutes to read back, with other heavy work running. The README's "roughly ten minutes" was not tested on an idle machine |
+| Matching and checking the same novel | About 2 minutes, same conditions |
+| Peak memory for that run, 4 workers | 1.1 GB |
+
+Not covered by the current tests: the CLI as a whole, the local server's `/check` route, the real translation engine, the page in a browser, damaged documents beyond one case, and worker failure.
+
+Not checked in this phase: a live call to a paid provider (no key was used), Windows, Firefox and Safari, and screen readers.
+
+## 9. Fixed since the audit
+
+The six defects in the summary are fixed, each with a test that failed before the change. Nothing about the weights or the scoring of ordinary lines was changed.
+
+| Defect | What happens now |
+|---|---|
+| Tracked deletions (1) | A self-closing deletion mark removes no text |
+| AI findings cut off (2) | Every problem the model reports is listed. The 8% limit applies only to Readback's own guesses, so missing paragraphs are not pushed out either |
+| Word list (3) | Every line that breaks the word list is listed, with its reason. `leftover`, `numberLost` and `partAdded` still have no weight; they wait for the evaluation in step 3 |
+| Reading back failed (4) | The report and the command line say how many lines failed. Those lines are checked by names, figures and length only, and are not called wrong for having no reading back |
+| Chapter pairing (5) | Chapters keep their places only if each is most like the one in its own place. Otherwise they are matched by content |
+| Worker stops (6), with findings 9 and 10 | The job ends with an error, all threads are closed, and the local page starts a new engine for the next check |
+
+Chapter pairing was measured on the whole of *Jane Eyre* (38 chapters) and its French translation of 1854, without a reading back, on the first pass:
+
+| Case | Before | After |
+|---|---|---|
+| As published | 38 of 38 | 38 of 38 |
+| Preface added, last chapter missing | 0 of 38 | 38 of 38 |
+| Preface added, 10th missing | 28 of 38 | 36 of 38 |
+| Preface added | 37 of 39 | 39 of 39 |
+| 10th missing | 33 of 37 | 35 of 37 |
+| 10th and 20th missing | 36 of 36 | 36 of 36 |
+| 5th missing, 30th split in two | 13 of 38 | 38 of 38 |
+
+This is one book in one language pair.
+
+The benchmark in section 6 was run again on the fixed code with the same planted mistakes and the same reading back. Every number is the same: 142 of 260 found, 423 of 622 listed lines without a planted mistake, and the same count in every score band. The fixes did not change how ordinary lines are judged.
