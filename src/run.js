@@ -47,18 +47,21 @@ export async function review(source, target, { from, to, engine, judge, glossary
     let i = 0; back = b.map((c) => ({ paras: c.paras.map((p) => p.map(() => got[i++])) }));
   }
   onProgress?.('Matching', 0, 1);
-  const found = examine(align(a, b, back, onProgress), { english: from === 'en', glossary });
+  const matched = align(a, b, back, onProgress); let notReadBack = 0;
+  // The reader may give no answer for a line. What that line says is then unknown, not wrong.
+  for (const r of matched.rows) if (r.back && r.b.some((s, i) => !r.back[i] && /[\p{L}\d]/u.test(s))) { r.back = undefined; notReadBack++; }
+  const found = examine(matched, { english: from === 'en', glossary });
   let judged = 0; let unread = 0;
   if (judge) {
     const pairs = found.rows.filter((r) => r.a.length && r.b.length);
     const { problems, unread: none } = await judge.judge(pairs.map((r) => [r.a.join(' '), r.b.join(' ')]), { from, to, onProgress: (n, all) => onProgress?.('Checking the meaning', n, all) });
-    const lead = (r, say) => { r.reasons = [{ kind: 'model', say }, ...r.reasons.filter((x) => x.kind !== 'meaning')]; };
-    problems.forEach((p, i) => { if (p) { lead(pairs[i], p); pairs[i].chance = 1 - (1 - pairs[i].chance) * 0.04; } });
+    const lead = (r, kind, say) => { r.reasons = [{ kind, say }, ...r.reasons.filter((x) => x.kind !== 'meaning')]; };
+    problems.forEach((p, i) => { if (p) { lead(pairs[i], 'model', p); pairs[i].chance = 1 - (1 - pairs[i].chance) * 0.04; } });
     const silent = 'The AI model gave no answer for this line.';
-    for (const i of none) { lead(pairs[i], silent); pairs[i].chance = Math.max(pairs[i].chance, 0.5); }
+    for (const i of none) { lead(pairs[i], 'unread', silent); pairs[i].chance = Math.max(pairs[i].chance, 0.5); }
     judged = pairs.length - none.length; unread = none.length;
   }
-  return pack(found, a, { title: source.title, from, to, reader: engine?.name, rough: engine?.rough, judge: judge?.name, judged, unread, chaptersB: b.length });
+  return pack(found, a, { title: source.title, from, to, reader: engine?.name, rough: engine?.rough, judge: judge?.name, judged, unread, notReadBack, chaptersB: b.length });
 }
 
 /** The share of lines put on the list, and how strong the signs must be. Once a model has read every line, weak signs are left out. */
@@ -72,8 +75,11 @@ function pack(found, a, about) {
     if (side && last?.side === side && last.rows.at(-1) === i - 1 && found.rows[i - 1].chapter === r.chapter) { last.rows.push(i); last.chance = Math.max(last.chance, r.chance); } else spots.push({ rows: [i], side, chance: r.chance });
   });
   const read = about.judge && about.judged > 0;
-  const cap = Math.max(20, Math.round(spots.length * LIST.share));
-  const listed = spots.filter((s) => s.chance >= (read ? LIST.read : LIST.floor) && s.rows.some((i) => found.rows[i].reasons.length)).sort((x, y) => y.chance - x.chance).slice(0, cap);
+  // What a model found and what breaks the author's own word list is always listed. Only the guesses made here are kept few.
+  const told = (s) => s.rows.some((i) => found.rows[i].reasons.some((x) => x.kind === 'model' || x.kind === 'term'));
+  const guessed = (s) => s.chance >= (read ? LIST.read : LIST.floor) && s.rows.some((i) => found.rows[i].reasons.length);
+  let room = Math.max(20, Math.round(spots.length * LIST.share));
+  const listed = spots.filter((s) => told(s) || guessed(s)).sort((x, y) => y.chance - x.chance).filter((s) => told(s) || room-- > 0);
   return {
     about: { ...about, lines: found.rows.length, words: flat(a).join(' ').split(/\s+/).length },
     chapters: a.map((c) => c.title),

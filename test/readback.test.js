@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
 import { deflateRawSync, crc32 } from 'node:zlib';
 import { openZip, makeZip } from '../src/zip.js';
 import { readBook, fromText, toEpub, toText } from '../src/book.js';
@@ -70,6 +71,14 @@ test('a Word file is read, with struck-out text left out', async () => {
   const b = await readBook(makeZip([['word/document.xml', xml]]), 'my book.docx');
   assert.equal(b.title, 'my book'); assert.deepEqual(b.chapters, [{ title: 'Start', paras: ['She said yes & left.'], front: false }]);
 });
+test('a deleted paragraph mark in a Word file takes no kept text with it', async () => {
+  const p = (text, mark = '') => `<w:p>${mark}<w:r><w:t>${text}</w:t></w:r></w:p>`;
+  const mark = '<w:pPr><w:rPr><w:del w:id="1" w:author="A"/></w:rPr></w:pPr>';
+  const struck = '<w:p><w:r><w:t>Third.</w:t></w:r><w:del w:id="2"><w:r><w:delText> Gone.</w:delText></w:r></w:del></w:p>';
+  const xml = `<w:document><w:body>${p('First.', mark)}${p('Second.')}${struck}${p('Fourth.')}</w:body></w:document>`;
+  const b = await readBook(makeZip([['word/document.xml', xml]]), 'book.docx');
+  assert.deepEqual(b.chapters[0].paras, ['First.', 'Second.', 'Third.', 'Fourth.']);
+});
 test('an OpenDocument file keeps visible paragraphs and skips deletions, notes and comments', async () => {
   const xml = '<office:text><text:tracked-changes><text:deletion><text:p>Deleted</text:p></text:deletion></text:tracked-changes>' +
     '<text:p text:style-name="Empty"/><text:h text:outline-level="2">Start</text:h>' +
@@ -92,6 +101,26 @@ test('a true translation is matched line for line, with and without a reading ba
   const b = book(); const m = readBackOf(); const back = b.fr.map((c) => ({ paras: c.paras.map((p) => p.map((s) => m.get(s))) }));
   for (const r of [align(b.en, b.fr, back), align(b.en, b.fr)]) { assert.equal(r.rows.length, 180); assert.ok(r.rows.every((x) => x.a.length === 1 && x.b.length === 1)); }
   assert.ok(examine(align(b.en, b.fr, back)).rows.every((r) => r.chance < 0.1));
+});
+test('chapters are matched by what they say, even when both books have as many', () => {
+  // Four chapters of Jane Eyre. The translation gets a preface and loses the last chapter, so the counts stay equal.
+  const { rows } = JSON.parse(readFileSync(new URL('../web/example.json', import.meta.url), 'utf8'));
+  const chapters = (field) => [0, 1, 2, 3].map((c) => {
+    const paras = []; for (const r of rows) if (r.c === c && r.p < 12 && r[field]) (paras[r.p] ??= []).push(r[field]);
+    return { paras: paras.filter(Boolean) };
+  });
+  const preface = (...lines) => ({ paras: lines.map((l) => [l]) });
+  const target = [preface('Cette traduction nouvelle paraît pour la première fois.', 'Le traducteur remercie son éditeur.'), ...chapters('b').slice(0, 3)];
+  const back = [preface('This new translation appears for the first time.', 'The translator thanks his publisher.'), ...chapters('k').slice(0, 3)];
+  for (const r of [align(chapters('a'), target, back), align(chapters('a'), target)]) {
+    assert.deepEqual(r.chapters.map(({ a, b }) => [a, b]), [[[], [0]], [[0], [1]], [[1], [2]], [[2], [3]], [[3], []]]);
+  }
+});
+test('chapters keep their places when the two books share no letters', () => {
+  const b = book(); const cyrillic = (s) => s.replace(/[a-z]/gi, (c) => String.fromCharCode(0x430 + c.toLowerCase().charCodeAt(0) - 97)).replace(/[éèêîœà’]/g, 'я');
+  const thirds = (paras) => [0, 20, 40].map((at) => ({ title: '', paras: paras.slice(at, at + 20) }));
+  const r = align(thirds(b.en[0].paras), thirds(b.fr[0].paras.map((p) => p.map(cyrillic))));
+  assert.deepEqual(r.chapters.map(({ a, b: to }) => [a, to]), [[[0], [0]], [[1], [1]], [[2], [2]]]);
 });
 test('the book itself teaches which words belong together', () => { const b = book(); const { links } = align(b.en, b.fr); assert.equal(links.get(root('garden'))[0].b, root('jardin')); assert.equal(links.get(root('mirror'))[0].b, root('miroir')); });
 test('a sentence left out is found', () => { const { row, kinds } = change(20, 1, null); assert.deepEqual(row.b, []); assert.deepEqual(kinds(row), ['missing']); assert.ok(row.chance > 0.5); });
@@ -122,6 +151,43 @@ test('what a model finds comes first, and a line it gave no answer for is said s
   const b = book(); const judge = { name: 'm', judge: async (pairs) => ({ problems: pairs.map((_, i) => (i === 50 ? 'It says hat, not horse.' : null)), unread: [3] }) };
   const r = await review(asBook(b.en), asBook(b.fr), { from: 'en', to: 'fr', engine: fake(), judge });
   assert.deepEqual(r.list.map((s) => r.rows[s.rows[0]].why[0]), ['It says hat, not horse.', 'The AI model gave no answer for this line.']); assert.equal(r.about.judged, 179); assert.equal(r.about.unread, 1);
+});
+test('everything a model finds is listed, and takes no room from lines that are missing', async () => {
+  const b = book(); const t = asBook(b.fr); t.chapters[0].paras.splice(20, 1);
+  const judge = { name: 'm', judge: async (pairs) => ({ problems: pairs.map((_, i) => (i % 3 ? null : `Problem ${i}`)), unread: [] }) };
+  const r = await review(asBook(b.en), t, { from: 'en', to: 'fr', engine: fake(), judge });
+  const found = r.rows.filter((x) => x.why[0]?.startsWith('Problem')).length;
+  assert.equal(found, 59);
+  assert.equal(r.list.filter((s) => r.rows[s.rows[0]].why[0].startsWith('Problem')).length, found);
+  assert.ok(r.list.some((s) => s.side === 'missing'));
+});
+test('a line that breaks the word list is always on the list, with its reason', async () => {
+  const b = book(); const glossary = [{ from: 'tower', to: 'donjon' }];
+  const r = await review(asBook(b.en), asBook(b.fr), { from: 'en', to: 'fr', engine: fake(), glossary });
+  const broken = r.rows.flatMap((x, i) => (/tower/.test(x.a) ? [i] : []));
+  assert.equal(broken.length, 8);
+  for (const i of broken) assert.ok(r.list.some((s) => s.rows.includes(i)) && r.rows[i].why.some((w) => /by your word list/.test(w)));
+});
+test('a line that could not be read back is counted, and is not called wrong', async () => {
+  const b = book(); const m = readBackOf(); const lost = new Set(b.fr[0].paras.slice(10, 20).flat());
+  const engine = fake({ translate: async (lines) => lines.map((x) => (lost.has(x) ? '' : m.get(x))) });
+  const r = await review(asBook(b.en), asBook(b.fr), { from: 'en', to: 'fr', engine });
+  const blind = r.rows.filter((x) => lost.has(x.b));
+  assert.equal(r.about.notReadBack, blind.length); assert.ok(blind.length >= 30);
+  assert.ok(blind.every((x) => x.why.length === 1 && /could not be read back/.test(x.why[0])));
+  assert.deepEqual(r.list, []);
+  const silent = await review(asBook(b.en), asBook(b.fr), { from: 'en', to: 'fr', engine: fake({ translate: async (lines) => lines.map(() => '') }) });
+  assert.equal(silent.about.notReadBack, 180);
+  assert.equal((await review(asBook(b.en), asBook(b.fr), { from: 'en', to: 'fr', engine: fake() })).about.notReadBack, 0);
+});
+test('a wrong name is still found in a line that could not be read back', async () => {
+  const b = book(); const m = readBackOf();
+  for (const [en, fr] of [['We saw Helen and Mary.', 'Nous vîmes Helen et Mary.'], ['Then Helen met Mary.', 'Puis Helen rencontra Mary.']]) { b.en[0].paras.push([en]); b.fr[0].paras.push([fr]); m.set(fr, en); }
+  b.fr[0].paras[20][0] = b.fr[0].paras[20][0].replace('Mary', 'Helen');
+  const engine = fake({ translate: async (lines) => lines.map((x) => m.get(x) ?? '') });
+  const r = await review(asBook(b.en), asBook(b.fr), { from: 'en', to: 'fr', engine });
+  assert.equal(r.about.notReadBack, 1);
+  assert.match(r.rows[r.list[0].rows[0]].why[0], /“Mary”.*“Helen”/);
 });
 test('cancelling a check stops at the current store batch', async () => {
   const stop = new AbortController(); const sizes = [];

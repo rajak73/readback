@@ -69,18 +69,27 @@ async function modelFiles(from, to, say) {
   return { model: await read('model'), shortlist: await read('lexicalShortlist'), vocabs: vocab ? [vocab] : [await read('srcVocab'), await read('trgVocab')] };
 }
 
+/** One translation thread. Every call to it is answered, or fails once the thread has stopped. */
+function startWorker(file) {
+  const thread = new Worker(file); const open = new Map(); let id = 0; let stopped;
+  const stop = (e) => { stopped ??= e; for (const [, no] of open.values()) no(stopped); open.clear(); };
+  thread.on('message', (m) => { const [yes, no] = open.get(m.id); open.delete(m.id); if (m.error) no(new Error(m.error.message)); else yes(m.result); });
+  thread.on('error', stop);
+  thread.on('exit', () => stop(new Error('The translation engine stopped before it was done. Try again.')));
+  const call = (name, ...args) => new Promise((yes, no) => {
+    if (stopped) { no(stopped); return; }
+    open.set(++id, [yes, no]); thread.postMessage({ id, name, args });
+  });
+  return { call, thread, has: new Set() };
+}
+
 /** Returns { name, translate(texts, { from, to, onProgress, signal }), close() }. */
 export async function localEngine({ say, workers = Math.max(1, Math.min(4, availableParallelism() - 1)) } = {}) {
   const dir = await engineFolder(say);
-  const crew = await Promise.all(Array.from({ length: workers }, async () => {
-    const thread = new Worker(join(dir, 'translator-worker.js'));
-    const open = new Map(); let id = 0;
-    thread.on('message', (m) => { const [yes, no] = open.get(m.id); open.delete(m.id); if (m.error) no(new Error(m.error.message)); else yes(m.result); });
-    thread.on('error', (e) => { for (const [, no] of open.values()) no(e); open.clear(); });
-    const call = (name, ...args) => new Promise((yes, no) => { open.set(++id, [yes, no]); thread.postMessage({ id, name, args }); });
-    await call('initialize', {});
-    return { call, thread, has: new Set() };
-  }));
+  const crew = Array.from({ length: workers }, () => startWorker(join(dir, 'translator-worker.js')));
+  const close = async () => { await Promise.all(crew.map((w) => w.thread.terminate())); };
+  // A thread left running would keep the whole program from ending.
+  try { await Promise.all(crew.map((w) => w.call('initialize', {}))); } catch (e) { await close(); throw e; }
   return {
     name: 'Firefox translation models, on this computer',
     rough: true,
@@ -105,6 +114,6 @@ export async function localEngine({ say, workers = Math.max(1, Math.min(4, avail
       signal?.throwIfAborted();
       return out;
     },
-    async close() { await Promise.all(crew.map((w) => w.thread.terminate())); },
+    close,
   };
 }

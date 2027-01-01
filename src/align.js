@@ -52,8 +52,11 @@ function strangers(as, bs, know) {
 
 const MOVES = [[1, 1, 0], [1, 0, 0], [0, 1, 0], [2, 1, 1.6], [1, 2, 1.6], [2, 2, 4.5], [3, 1, 3], [1, 3, 3], [4, 1, 4.5], [1, 4, 4.5]];
 
-/** Best path through two lists of units. Returns [{ a: [indexes], b: [indexes], like }]. */
-export function match(as, bs, know, ratio) {
+// Two chapters are never joined with two others: that only hides which belongs to which.
+const CHAPTER_MOVES = MOVES.filter(([x, y]) => x < 2 || y < 2);
+
+/** Best path through two lists of units. At the likeness `even`, a match neither gains nor loses. Returns [{ a: [indexes], b: [indexes], like }]. */
+export function match(as, bs, know, ratio, { even = 0.22, moves = MOVES } = {}) {
   const n = as.length; const m = bs.length; const wide = m + 1;
   const best = new Float64Array((n + 1) * wide).fill(-Infinity); const from = new Int8Array((n + 1) * wide); const like = new Float32Array((n + 1) * wide);
   best[0] = 0;
@@ -62,8 +65,8 @@ export function match(as, bs, know, ratio) {
     const middle = Math.round(i * m / Math.max(1, n));
     for (let j = Math.max(0, middle - band); j <= Math.min(m, middle + band); j++) {
       const at = i * wide + j;
-      for (let k = 0; k < MOVES.length; k++) {
-        const [x, y, cost] = MOVES[k];
+      for (let k = 0; k < moves.length; k++) {
+        const [x, y, cost] = moves[k];
         if (x > i || y > j) continue;
         const before = best[at - x * wide - y];
         if (before === -Infinity) continue;
@@ -76,7 +79,7 @@ export function match(as, bs, know, ratio) {
           const long = Math.min(6, gap * gap / 2);
           if (long >= 6 && x + y > 2) continue;
           s = likeness(A, B, know);
-          value = (s - 0.22) * 4.5 * Math.log2(1 + Math.min(la, lb) / 12) - long - cost;
+          value = (s - even) * 4.5 * Math.log2(1 + Math.min(la, lb) / 12) - long - cost;
         }
         // Joining two lines is wrong when nothing of one of them is on the other side: then it was left out or put in.
         if (x + y > 2 && x && y && before + value > best[at]) value -= 1.8 * strangers(as.slice(i - x, i), bs.slice(j - y, j), know);
@@ -86,7 +89,7 @@ export function match(as, bs, know, ratio) {
   }
   const beads = [];
   for (let i = n, j = m; i || j;) {
-    const at = i * wide + j; const [x, y] = MOVES[from[at]];
+    const at = i * wide + j; const [x, y] = moves[from[at]];
     if (best[at] === -Infinity) throw new Error('The two texts could not be matched.');
     beads.push({ a: Array.from({ length: x }, (_, k) => i - x + k), b: Array.from({ length: y }, (_, k) => j - y + k), like: like[at] });
     i -= x; j -= y;
@@ -128,8 +131,12 @@ const content = (units, weigh) => [...new Set(units.flatMap((u) => [...u.roots])
 
 function pathThrough(A, B, know, ratio, onChapter) {
   const chaptersA = A.map((c) => merge(c.flat())); const chaptersB = B.map((c) => merge(c.flat()));
-  const same = A.length === B.length;
-  const pairsOfChapters = same ? A.map((_, i) => ({ a: [i], b: [i] })) : match(chaptersA, chaptersB, know, ratio);
+  const alike = chaptersA.map((a) => chaptersB.map((b) => likeness([a], [b], know)));
+  // Two books can have as many chapters and still not the same ones, so each must also be most like the one in its own place.
+  const same = A.length === B.length && alike.every((row, i) => row[i] >= Math.max(...row));
+  // Any two chapters of one book share many words, so a true pair is one that is more alike than most.
+  const even = alike.flat().reduce((t, x) => t + x, 0) / Math.max(1, A.length * B.length);
+  const pairsOfChapters = same ? A.map((_, i) => ({ a: [i], b: [i] })) : match(chaptersA, chaptersB, know, ratio, { even, moves: CHAPTER_MOVES });
   const rows = [];
   for (const [i, { a, b }] of pairsOfChapters.entries()) {
     onChapter(i + 1, pairsOfChapters.length);

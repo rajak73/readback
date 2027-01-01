@@ -92,6 +92,7 @@ async function main() {
     const data = await review(source, target, { from: o.from, to: o.to, engine: reader, judge: paid && (o.judge || job === 'translate') ? paid : undefined, glossary: o.words ? glossary : [], store, onProgress: progress });
     await writeFile(join(out, 'report.html'), page({ data }));
     say(''); console.log(`${data.list.length} spots to check in ${data.about.lines} lines. Open ${join(out, 'report.html')}`);
+    if (data.about.notReadBack) console.log(`${data.about.notReadBack} of these lines could not be read back, so they were checked less closely. Run the same command again to try them once more.`);
     if (job === 'translate' && !paid) console.log(`This ${languageName(o.to)} is a rough machine draft. Do not publish it.`);
     if (paid) console.log(`${paid.name} read ${paid.used[0]} tokens and wrote ${paid.used[1]}.`);
   } finally { await store.save(); await free?.close(); }
@@ -128,7 +129,13 @@ async function serve() {
       const options = { engine, from, to, onProgress, signal };
       const b = target ? await open(target) : (await translateBook(a, options)).book;
       tell({ result: await review(a, b, options) });
-    } catch (e) { if (!signal.aborted) tell({ error: e.message }); }
+    } catch (e) {
+      if (!signal.aborted) {
+        tell({ error: e.message });
+        // One of its threads may be gone, so the next check starts a new engine.
+        await engine?.close(); engine = undefined;
+      }
+    }
     finally { active = undefined; if (!res.destroyed) res.end(); }
   });
   server.listen(Number(o.port), '127.0.0.1', () => console.log(`Open http://127.0.0.1:${server.address().port} in your browser. Press Ctrl+C here to stop.`));
