@@ -1,25 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rm } from 'node:fs/promises';
+import { fakeEngine } from './fake-engine.js';
 
-// A stand-in for the downloaded engine. What it does with a text depends on that text.
-const WORKER = `
-const { parentPort } = require('node:worker_threads');
-parentPort.on('message', ({ id, name, args }) => {
-  const texts = name === 'translate' ? args[0].texts.map((t) => t.text) : [];
-  if (texts.some((t) => t.includes('EXIT'))) process.exit(3);
-  else if (texts.some((t) => t.includes('THROW'))) setTimeout(() => { throw new Error('out of memory'); });
-  else parentPort.postMessage({ id, result: texts.map((text) => ({ target: { text } })) });
-});`;
-const cache = await mkdtemp(join(tmpdir(), 'readback-'));
+const cache = await fakeEngine();
 test.after(() => rm(cache, { recursive: true }));
-await mkdir(join(cache, 'engine-0.4.9-1')); await mkdir(join(cache, 'fr-en'));
-await writeFile(join(cache, 'engine-0.4.9-1', 'package.json'), '{"type":"commonjs"}');
-await writeFile(join(cache, 'engine-0.4.9-1', 'translator-worker.js'), WORKER);
-for (const file of ['ready', 'model', 'vocab']) await writeFile(join(cache, 'fr-en', file), 'x');
 process.env.READBACK_CACHE = cache;
 const { localEngine } = await import('../src/engine-local.js');
 const pair = { from: 'fr', to: 'en' };

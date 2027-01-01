@@ -8,6 +8,28 @@ const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (all, k) => {
   return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '';
 });
 const tidy = (s) => s.replace(/[\s\u00ad\ufeff]+/g, ' ').replace(/^ | $/g, '');
+/**
+ * Every stretch from an opening tag to its closing tag, in order. `close` gives the closing tag for an opening one.
+ * A pattern such as /<a>[^]*?<\/a>/g reads to the end again for each tag left open, so a small broken file could keep it busy for hours.
+ * Here a closing tag that is not found is not looked for twice.
+ */
+function* spans(text, open, close) {
+  const gone = new Set();
+  for (let m; (m = open.exec(text));) {
+    const tag = close(m); if (gone.has(tag)) continue;
+    const from = open.lastIndex; const to = text.indexOf(tag, from);
+    if (to < 0) { gone.add(tag); continue; }
+    open.lastIndex = to + tag.length;
+    yield { m, at: m.index, inside: text.slice(from, to), end: open.lastIndex };
+  }
+}
+/** The text with those stretches taken out. */
+function without(text, open, close) {
+  let out = ''; let at = 0;
+  for (const s of spans(text, open, close)) { out += text.slice(at, s.at); at = s.end; }
+  return out + text.slice(at);
+}
+const untag = (s) => s.replace(/<[^<>]*>/g, '');
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 const WORD = 'chapter|chapitre|kapitel|cap[ií]tulo|capitolo|prologue|prologo|prólogo|epilogue|épilogue|epilog|epilogo|epílogo';
@@ -58,7 +80,7 @@ export function fromText(raw) {
   let text = raw.replace(/\r\n?/g, '\n').replace(/^\ufeff/, '');
   const start = text.match(/^\*\*\* ?START OF.*$/m); if (start) text = text.slice(start.index + start[0].length);
   const end = text.search(/^(\*\*\* ?END OF|End of (the )?Project Gutenberg)/m); if (end > 0) text = text.slice(0, end);
-  text = text.replace(/\[(Illustration|Footnote|Note)[^\]]*\]/g, '');
+  text = without(text, /\[(?:Illustration|Footnote|Note)/g, () => ']');
   const gaps = (text.match(/\n[ \t]*\n/g) || []).length; const lines = (text.match(/\n/g) || []).length;
   // Files with blank lines between paragraphs may also have wrapped lines inside them. Others put one paragraph on each line.
   const parts = gaps > lines / 25 ? text.split(/\n[ \t]*\n+/) : text.split('\n');
@@ -73,9 +95,10 @@ export function fromText(raw) {
 
 function fromHtml(html) {
   const blocks = [];
-  const body = html.replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<br\s*\/?>/gi, ' ');
+  const shown = without(html, /<(script|style|head)\b/gi, (m) => `</${m[1]}>`);
+  const body = without(shown, /<!--/g, () => '-->').replace(/<br\s*\/?>/gi, ' ');
   for (const part of body.split(/(?=<(?:p|h[1-6]|div|li|blockquote|section|article|tr|td|header|nav)\b)|(?<=<\/(?:p|h[1-6]|div|li|blockquote|section|article|tr|td|header|nav)>)/i)) {
-    const t = tidy(decode(part.replace(/<[^>]*>/g, '')));
+    const t = tidy(decode(untag(part)));
     if (/[\p{L}\d]/u.test(t)) blocks.push(/^\s*<h[1-6]\b/i.test(part) ? { text: t, heading: true } : { text: t });
   }
   return blocks;
@@ -90,9 +113,9 @@ async function fromEpub(bytes) {
   if (zip.names.includes('META-INF/rights.xml')) throw new Error('This .epub is copy-protected. Use the file you publish from, not a bought copy.');
   const attribute = (tag, name) => decode(tag.match(new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)`, 'i'))?.[1] ?? '');
   const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
-  const items = new Map([...opf.matchAll(/<(?:\w+:)?item\s[^>]*>/gi)].map(([t]) => [attribute(t, 'id'), t]));
+  const items = new Map([...opf.matchAll(/<(?:\w+:)?item\s[^<>]*>/gi)].map(([t]) => [attribute(t, 'id'), t]));
   const blocks = [];
-  for (const [ref] of opf.matchAll(/<(?:\w+:)?itemref\s[^>]*>/gi)) {
+  for (const [ref] of opf.matchAll(/<(?:\w+:)?itemref\s[^<>]*>/gi)) {
     const item = items.get(attribute(ref, 'idref'));
     if (!item || /\bnav\b/.test(attribute(item, 'properties'))) continue;
     const path = new URL(base + attribute(item, 'href'), 'file:///').pathname.slice(1);
@@ -100,7 +123,8 @@ async function fromEpub(bytes) {
     if (html) blocks.push(...fromHtml(html));
   }
   if (blocks.some((b) => b.heading)) for (const b of blocks) b.heading ??= isHeading(b.text);
-  return { title: tidy(decode(opf.match(/<dc:title[^>]*>([\s\S]*?)<\/dc:title>/i)?.[1] ?? '')), chapters: chaptersFrom(blocks) };
+  const [title] = spans(opf, /<dc:title[^<>]*>/gi, () => '</dc:title>');
+  return { title: tidy(decode(title?.inside ?? '')), chapters: chaptersFrom(blocks) };
 }
 
 async function fromDocx(bytes) {
@@ -108,8 +132,10 @@ async function fromDocx(bytes) {
   if (!xml) throw new Error('This is not a Word document that can be read.');
   const blocks = [];
   // Text struck out in tracked changes is left out, and text put in is kept. A self-closing <w:del/> holds no text.
-  for (const [p] of xml.replace(/<w:del(?=[\s>])[^>]*(?<!\/)>[\s\S]*?<\/w:del>/g, '').matchAll(/<w:p\b(?:[^>]*[^/])?>[\s\S]*?<\/w:p>/g)) {
-    const t = tidy(decode(p.replace(/<w:pPr>[\s\S]*?<\/w:pPr>/, '').replace(/<w:(tab|br|cr)\b[^>]*>/g, ' ').replace(/<w:noBreakHyphen\/>/g, '-').replace(/<w:instrText[\s\S]*?<\/w:instrText>/g, '').replace(/<[^>]*>/g, '')));
+  const kept = without(xml, /<w:del(?=[\s>])[^<>]*(?<!\/)>/g, () => '</w:del>');
+  for (const { inside: p } of spans(kept, /<w:p(?=[\s>])[^<>]*(?<!\/)>/g, () => '</w:p>')) {
+    const bare = without(without(p, /<w:pPr>/g, () => '</w:pPr>'), /<w:instrText\b/g, () => '</w:instrText>');
+    const t = tidy(decode(untag(bare.replace(/<w:(tab|br|cr)\b[^<>]*>/g, ' ').replace(/<w:noBreakHyphen\/>/g, '-'))));
     if (/[\p{L}\d]/u.test(t)) blocks.push(/<w:pStyle w:val="(Heading|Titre|berschrift|Ttulo|Titolo)\s?[1-3]"/i.test(p) ? { text: t, heading: true } : { text: t });
   }
   return chaptersFrom(blocks);
@@ -119,13 +145,15 @@ async function fromOdt(bytes) {
   const xml = await openZip(bytes).text('content.xml');
   if (!xml) throw new Error('This is not an OpenDocument text file that can be read.');
   const blocks = [];
-  const visible = xml.replace(/<(text:tracked-changes|text:note|office:annotation)(?=[\s>])[^>]*(?<!\/)>[\s\S]*?<\/\1>/g, '');
-  for (const [, tag, attrs, body] of visible.matchAll(/<text:([hp])((?:\s[^>]*)?)(?<!\/)>([\s\S]*?)<\/text:\1>/g)) {
-    const t = tidy(decode(body.replace(/<text:(?:s|tab|line-break)\b[^>]*\/>/g, ' ').replace(/<[^>]*>/g, '')));
+  const visible = without(xml, /<(text:tracked-changes|text:note|office:annotation)(?=[\s>])[^<>]*(?<!\/)>/g, (m) => `</${m[1]}>`);
+  for (const { m: [, tag, attrs], inside } of spans(visible, /<text:([hp])((?:\s[^<>]*)?)(?<!\/)>/g, (m) => `</text:${m[1]}>`)) {
+    const t = tidy(decode(untag(inside.replace(/<text:(?:s|tab|line-break)\b[^<>]*\/>/g, ' '))));
     if (/[\p{L}\d]/u.test(t)) blocks.push({ text: t, heading: tag === 'h' && /\btext:outline-level=["'][1-3]["']/.test(attrs) });
   }
   return chaptersFrom(blocks);
 }
+
+const MOST = 20e6; // letters in one book. The longest novels have about ten million
 
 function plain(bytes) {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
@@ -141,6 +169,8 @@ export async function readBook(bytes, name) {
   else if (['txt', 'md', 'text'].includes(kind)) book = { chapters: fromText(plain(bytes)) };
   else throw new Error(`Give a .docx, .odt, .epub, .txt or .md file. A .${kind} file cannot be read yet.`);
   if (!book.chapters.length) throw new Error(`No text was found in ${name}.`);
+  const letters = book.chapters.reduce((n, c) => c.paras.reduce((m, p) => m + p.length, n), 0);
+  if (letters > MOST) throw new Error(`${name} holds more than ${MOST / 1e6} million letters, which is more than one book. It was not opened.`);
   return { title: book.title || name.replace(/^.*[\\/]/, '').replace(/\.\w+$/, ''), chapters: book.chapters };
 }
 

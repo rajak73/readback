@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFile, writeFile, mkdir, appendFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, appendFile, chmod, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -12,6 +12,7 @@ import { page, allowed } from './page.js';
 const HELP = `readback                                     open the page on this computer
 readback check book.docx translation.epub    check a translation you have
 readback translate book.docx                 translate, then check
+readback clean folder                        remove the work file left in a results folder
 
   --from en --to fr      languages, as two letters
   --out folder           where the results go (default: next to the book)
@@ -51,22 +52,36 @@ const say = (t) => process.stderr.write(`${process.stderr.isTTY ? '\r\x1b[K' : '
 let lastSaid = 0;
 const progress = (step, done, all) => { if (process.stderr.isTTY || done >= all || Date.now() - lastSaid > 15000) { lastSaid = Date.now(); say(all > 1 ? `${step}: ${done} of ${all}` : step); } };
 
+const WORK = 'work.jsonl';
+/** Writes a result. It holds the text of a book, so only this account on the computer may read it. */
+async function put(path, content) { await writeFile(path, content, { mode: 0o600 }); await chmod(path, 0o600); }
+
 /** Finished lines are kept in a file, so a job that stops can go on where it was. */
 async function openStore(path) {
+  await chmod(path, 0o600).catch(() => { /* there is no such file yet */ });
   const map = new Map(); let fresh = [];
   for (const line of (await readFile(path, 'utf8').catch(() => '')).split('\n')) { try { const [k, v] = JSON.parse(line); map.set(k, v); } catch { /* a line cut short when the job stopped */ } }
-  return { get: (k) => map.get(k), set: (k, v) => { map.set(k, v); fresh.push(JSON.stringify([k, v])); }, async save() { if (fresh.length) await appendFile(path, `${fresh.join('\n')}\n`); fresh = []; } };
+  return { get: (k) => map.get(k), set: (k, v) => { map.set(k, v); fresh.push(JSON.stringify([k, v])); }, async save() { if (fresh.length) await appendFile(path, `${fresh.join('\n')}\n`, { mode: 0o600 }); fresh = []; } };
+}
+/** Removes the work file, and only if this tool made it. */
+async function clean(folder) {
+  const path = join(folder, WORK); const [line] = (await readFile(path, 'utf8')).split('\n', 1);
+  let ours = false; try { const pair = JSON.parse(line); ours = Array.isArray(pair) && pair.length === 2 && pair.every((x) => typeof x === 'string'); } catch { /* not one of ours */ }
+  if (!ours) throw new Error(`${path} was not made by Readback, so it was left alone.`);
+  await rm(path);
+  console.log(`Removed ${path}. Other results in that folder still hold the text of your book. Delete them yourself when you no longer need them.`);
 }
 const list = (csv) => csv.split(/\r?\n/).map((l) => l.split(/[,;\t]/).map((x) => x.trim().replace(/^"|"$/g, ''))).filter(([a, b]) => a && b).map(([from, to]) => ({ from, to }));
 
 async function main() {
-  if (o.help || (job && !['check', 'translate'].includes(job))) { console.log(HELP); process.exitCode = o.help ? 0 : 1; return; }
+  if (o.help || (job && !['check', 'translate', 'clean'].includes(job))) { console.log(HELP); process.exitCode = o.help ? 0 : 1; return; }
   if (!job) return serve();
-  if (!first || (job === 'check' && !second)) throw new Error(job === 'check' ? 'Give your book and its translation.' : 'Give your book.');
+  if (!first || (job === 'check' && !second)) throw new Error({ check: 'Give your book and its translation.', translate: 'Give your book.', clean: 'Give the folder with the results.' }[job]);
+  if (job === 'clean') return clean(first);
   if (o.from === o.to) throw new Error('The two languages are the same.');
   const source = await readBook(await readFile(first), first);
-  const out = o.out ?? join(dirname(first), `${basename(first).replace(/\.\w+$/, '')}-${o.to}`); await mkdir(out, { recursive: true });
-  const store = await openStore(join(out, 'work.jsonl'));
+  const out = o.out ?? join(dirname(first), `${basename(first).replace(/\.\w+$/, '')}-${o.to}`); await mkdir(out, { recursive: true, mode: 0o700 });
+  const store = await openStore(join(out, WORK));
   const paid = o.provider && llmEngine({ provider: o.provider, key: process.env[PROVIDERS[o.provider]?.key], model: o.model, base: o.url });
   if (o.judge && !paid) throw new Error('--judge needs --provider.');
   if (paid && !o.yes) {
@@ -80,8 +95,8 @@ async function main() {
     if (job === 'translate') {
       const made = await translateBook(source, { engine: paid || await local(), from: o.from, to: o.to, glossary, style: o.style, store, onProgress: progress });
       target = made.book; glossary = made.glossary;
-      await writeFile(join(out, 'translation.epub'), toEpub(target, o.to)); await writeFile(join(out, 'translation.txt'), toText(target));
-      if (glossary.length) await writeFile(join(out, 'words.csv'), `${glossary.map((g) => `${g.from},${g.to}`).join('\n')}\n`);
+      await put(join(out, 'translation.epub'), toEpub(target, o.to)); await put(join(out, 'translation.txt'), toText(target));
+      if (glossary.length) await put(join(out, 'words.csv'), `${glossary.map((g) => `${g.from},${g.to}`).join('\n')}\n`);
     } else target = await readBook(await readFile(second), second);
     // Prefer a separate reader: the model that wrote the translation might repair its own slips.
     let reader = null;
@@ -90,9 +105,10 @@ async function main() {
       if (paid) await reader.translate([], { from: o.to, to: o.from });
     } catch (e) { if (!paid) throw e; say(`${e.message} The paid model reads the book back instead.\n`); reader = paid; }
     const data = await review(source, target, { from: o.from, to: o.to, engine: reader, judge: paid && (o.judge || job === 'translate') ? paid : undefined, glossary: o.words ? glossary : [], store, onProgress: progress });
-    await writeFile(join(out, 'report.html'), page({ data }));
+    await put(join(out, 'report.html'), page({ data }));
     say(''); console.log(`${data.list.length} spots to check in ${data.about.lines} lines. Open ${join(out, 'report.html')}`);
     if (data.about.notReadBack) console.log(`${data.about.notReadBack} of these lines could not be read back, so they were checked less closely. Run the same command again to try them once more.`);
+    console.log(`${WORK} in that folder keeps lines of your book, so that running this again is quick. To remove it: readback clean ${out}`);
     if (job === 'translate' && !paid) console.log(`This ${languageName(o.to)} is a rough machine draft. Do not publish it.`);
     if (paid) console.log(`${paid.name} read ${paid.used[0]} tokens and wrote ${paid.used[1]}.`);
   } finally { await store.save(); await free?.close(); }

@@ -23,7 +23,15 @@ function pair(r) {
   if (back) box.append(el('p', { className: 'there', lang: data.about.to }, el('small', { lang: 'en', textContent: `The ${lang} itself` }), r.b));
   return box;
 }
-const keyOf = (s) => { const r = data.rows[s.rows[0]]; return `${r.c}.${r.p}.${(r.a || r.b).slice(0, 40)}`; };
+/** A short code that stands for a text (cyrb53). The browser keeps the marks under it, and so keeps no words of the book. */
+function digest(text) {
+  let x = 0xdeadbeef; let y = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); x = Math.imul(x ^ c, 2654435761); y = Math.imul(y ^ c, 1597334677); }
+  x = Math.imul(x ^ (x >>> 16), 2246822507) ^ Math.imul(y ^ (y >>> 13), 3266489909);
+  y = Math.imul(y ^ (y >>> 16), 2246822507) ^ Math.imul(x ^ (x >>> 13), 3266489909);
+  return (4294967296 * (2097151 & y) + (x >>> 0)).toString(36);
+}
+const keyOf = (s) => { const r = data.rows[s.rows[0]]; return `${r.c}.${r.p}.${digest(r.a || r.b)}`; };
 const place = (r) => `${data.chapters[r.c] ?? ''}, paragraph ${r.p + 1}`;
 function card(s) {
   const rows = s.rows.map((i) => data.rows[i]); const key = keyOf(s);
@@ -36,8 +44,19 @@ function card(s) {
   }
   return el('li', { className: 'card' }, el('p', { className: 'where', textContent: place(rows[0]) }), el('h3', { textContent: why }), ...(rows.length > 6 ? [...rows.slice(0, 5).map(pair), el('p', { className: 'note', textContent: `And ${many(rows.length - 5, 'more line')}.` })] : rows.map(pair)), pick);
 }
-const store = () => `readback:${data.about.title}:${data.about.to}:${data.about.lines}`;
+const store = () => `readback:${digest(`${data.about.title}\n${data.about.to}\n${data.about.lines}`)}`;
 const keep = () => { try { localStorage.setItem(store(), JSON.stringify(marks)); } catch { /* the page still works, it only forgets */ } };
+function readMarks() {
+  marks = {};
+  try {
+    marks = JSON.parse(localStorage.getItem(store())) ?? {};
+    // Version 0.1.0 kept the title and the first words of each line. Move those marks, and leave no words behind.
+    const old = `readback:${data.about.title}:${data.about.to}:${data.about.lines}`; const before = JSON.parse(localStorage.getItem(old));
+    if (!before) return;
+    for (const s of data.list) { const r = data.rows[s.rows[0]]; const mark = before[`${r.c}.${r.p}.${(r.a || r.b).slice(0, 40)}`]; if (mark) marks[keyOf(s)] ??= mark; }
+    keep(); localStorage.removeItem(old);
+  } catch { /* the page still works, it only forgets */ }
+}
 const chosen = () => { const v = $('show').value; return data.list.filter((s) => v === 'all' || (marks[keyOf(s)] ?? 'open') === v); };
 function tally() { const n = { ok: 0, fix: 0 }; for (const s of data.list) n[marks[keyOf(s)]] !== undefined && n[marks[keyOf(s)]]++; $('count').textContent = `${n.ok + n.fix} of ${data.list.length} checked, ${n.fix} to fix`; }
 function cards(fresh) {
@@ -61,7 +80,7 @@ function sheet() {
   return [['Chapter', 'Paragraph', `Original (${nameOf(data.about.from)})`, `Translation (${nameOf(data.about.to)})`, 'Why it is on the list', 'Right? (yes or no)', 'Better wording'], ...rows.map((r) => [data.chapters[r.c] ?? '', r.p + 1, r.a, r.b, r.why.join(' '), '', ''])].map((l) => l.map(quote).join(',')).join('\r\n');
 }
 function report(example) {
-  const { about } = data; try { marks = JSON.parse(localStorage.getItem(store())) ?? {}; } catch { marks = {}; }
+  const { about } = data; readMarks();
   const to = nameOf(about.to); const n = data.list.length; const sure = data.list.filter((s) => s.sure).length;
   const gone = data.rows.filter((r) => !r.b).length;
   const part = Math.round(100 * data.list.flatMap((s) => s.rows).reduce((t, i) => t + (data.rows[i].a || data.rows[i].b).split(/\s+/).length, 0) / Math.max(1, about.words));

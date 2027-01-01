@@ -58,6 +58,8 @@ const CHAPTER_MOVES = MOVES.filter(([x, y]) => x < 2 || y < 2);
 /** Best path through two lists of units. At the likeness `even`, a match neither gains nor loses. Returns [{ a: [indexes], b: [indexes], like }]. */
 export function match(as, bs, know, ratio, { even = 0.22, moves = MOVES } = {}) {
   const n = as.length; const m = bs.length; const wide = m + 1;
+  // The tables below grow with n times m. Past this size they would fill the memory of a small computer.
+  if (n * m > 1e8) throw new Error('One chapter has too many paragraphs to compare in one piece. Mark the chapters with headings and try again.');
   const best = new Float64Array((n + 1) * wide).fill(-Infinity); const from = new Int8Array((n + 1) * wide); const like = new Float32Array((n + 1) * wide);
   best[0] = 0;
   const band = Math.max(40, Math.abs(n - m) + 30, Math.round(Math.max(n, m) * 0.12));
