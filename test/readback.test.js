@@ -70,6 +70,14 @@ test('a Word file is read, with struck-out text left out', async () => {
   const b = await readBook(makeZip([['word/document.xml', xml]]), 'my book.docx');
   assert.equal(b.title, 'my book'); assert.deepEqual(b.chapters, [{ title: 'Start', paras: ['She said yes & left.'], front: false }]);
 });
+test('an OpenDocument file keeps visible paragraphs and skips deletions, notes and comments', async () => {
+  const xml = '<office:text><text:tracked-changes><text:deletion><text:p>Deleted</text:p></text:deletion></text:tracked-changes>' +
+    '<text:p text:style-name="Empty"/><text:h text:outline-level="2">Start</text:h>' +
+    '<text:p>She<text:s/>said<text:note><text:note-body><text:p>Footnote</text:p></text:note-body></text:note> yes.</text:p>' +
+    '<text:p>He<text:tab/>left<office:annotation><text:p>Comment</text:p></office:annotation><text:line-break/>&amp; <text:span>returned.</text:span></text:p></office:text>';
+  const b = await readBook(makeZip([['content.xml', xml]]), 'book.odt');
+  assert.deepEqual(b.chapters, [{ title: 'Start', paras: ['She said yes.', 'He left & returned.'], front: false }]);
+});
 test('an e-book written here reads back the same', async () => {
   const b = { title: 'Élan & co', chapters: [{ title: 'Un', paras: ['« Oui », dit-elle.', '1 < 2'], front: false }, { title: 'Deux', paras: ['Fin.'], front: false }] };
   assert.deepEqual(await readBook(toEpub(b, 'fr'), 'x.epub'), b); assert.match(toText(b), /# Deux\n\nFin\./);
