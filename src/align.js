@@ -108,7 +108,7 @@ export const split = (book) => book.chapters.map((c) => ({ title: c.title, front
  * source, target: from split(). back: the same shape as target, in the author's language, or nothing.
  * Returns { rows, links, chapters }. Each row is one matched spot: { chapter, para, a: [sentence], b: [sentence], back, like }.
  */
-export function align(source, target, back) {
+export function align(source, target, back, onProgress) {
   const build = (book, backs) => book.map((c, i) => c.paras.map((p, j) => p.map((s, k) => unit(s, backs?.[i].paras[j][k]))));
   const A = build(source).map((c) => c.filter((p) => p.length)); const B = build(target, back).map((c) => c.filter((p) => p.length));
   const flatA = A.flat(2); const flatB = B.flat(2);
@@ -116,8 +116,9 @@ export function align(source, target, back) {
   const know = { wa: weights(flatA), wb: weights(flatB), wna: weights(flatA, 'near'), wnb: weights(flatB, 'near') };
   let result;
   // Without a translation back, the first pass goes by names, numbers and look-alike words, learns word partners from what it matched, and goes again.
-  for (let pass = 0; pass < (back ? 2 : 3); pass++) {
-    result = pathThrough(source, target, A, B, know, ratio);
+  const passes = back ? 2 : 3;
+  for (let pass = 1; pass <= passes; pass++) {
+    result = pathThrough(A, B, know, ratio, (chapter, total) => onProgress?.(`Matching (pass ${pass} of ${passes})`, chapter, total));
     const pairs = result.rows.filter((r) => r.ai.length && r.bi.length && (r.like > 0.12 || r.ai.length + r.bi.length === 2)).map((r) => [content(r.ai, know.wa), content(r.bi, know.wb)]).filter(([x, y]) => x.length && y.length && x.length < 90 && y.length < 90);
     know.ab = learn(pairs); know.ba = learn(pairs.map(([x, y]) => [y, x]));
   }
@@ -125,12 +126,13 @@ export function align(source, target, back) {
 }
 const content = (units, weigh) => [...new Set(units.flatMap((u) => [...u.roots]))].filter((r) => weigh(r) > 0.2);
 
-function pathThrough(source, target, A, B, know, ratio) {
+function pathThrough(A, B, know, ratio, onChapter) {
   const chaptersA = A.map((c) => merge(c.flat())); const chaptersB = B.map((c) => merge(c.flat()));
   const same = A.length === B.length;
   const pairsOfChapters = same ? A.map((_, i) => ({ a: [i], b: [i] })) : match(chaptersA, chaptersB, know, ratio);
   const rows = [];
-  for (const { a, b } of pairsOfChapters) {
+  for (const [i, { a, b }] of pairsOfChapters.entries()) {
+    onChapter(i + 1, pairsOfChapters.length);
     const pa = a.flatMap((i) => A[i].map((s, j) => ({ s, chapter: i, para: j }))); const pb = b.flatMap((i) => B[i].map((s, j) => ({ s, chapter: i, para: j })));
     for (const p of match(pa.map((x) => merge(x.s)), pb.map((x) => merge(x.s)), know, ratio)) {
       const sa = p.a.flatMap((i) => pa[i].s.map((u) => ({ u, chapter: pa[i].chapter, para: pa[i].para }))); const sb = p.b.flatMap((i) => pb[i].s.map((u) => ({ u, chapter: pb[i].chapter, para: pb[i].para })));

@@ -146,6 +146,20 @@ test('both translation directions pass on cancellation and skip matching after t
   }
 });
 
+test('matching reports each chapter on each pass without changing the report', async () => {
+  const text = (first, last) => ({ title: 'Story', chapters: [
+    { title: 'One', paras: [first] }, { title: 'Two', paras: [last] },
+  ] });
+  const a = text('Ana crossed the road.', 'Luis stayed home.');
+  const b = text('Ana traverse la rue.', 'Luis reste chez lui.');
+  const steps = [];
+  const options = { from: 'en', to: 'fr' };
+  const result = await review(a, b, { ...options, onProgress: (...step) => steps.push(step) });
+  assert.deepEqual(result, await review(a, b, options));
+  assert.deepEqual(steps, [['Matching', 0, 1], ...[1, 2, 3].flatMap((pass) =>
+    [1, 2].map((chapter) => [`Matching (pass ${pass} of 3)`, chapter, 2]))]);
+});
+
 test('finished lines are not translated twice', async () => { const store = new Map(); let n = 0; const work = async (p) => { n += p.length; return p.map((x) => x.toUpperCase()); }; await withStore(['a', 'b', 'a'], store, 't', work); assert.deepEqual(await withStore(['b', 'c'], store, 't', work), ['B', 'C']); assert.equal(n, 3); });
 
 /** A stand-in for a provider's server. `answer` gets the numbered lines. */
@@ -196,6 +210,7 @@ test('the page on this computer answers only this computer, by either of its nam
   assert.ok(!allowed({ host: 'localhost:8080', origin: 'http://evil.test' }, 8080));
   assert.ok(!allowed({ host: 'localhost:8081' }, 8080));
 });
-test('the page can reach only the computer it came from', () => {
-  assert.match(page(), /default-src 'none'.*connect-src 'self'/);
+test('the page can reach only its own origin and start only blob workers', () => {
+  const policy = page().match(/Content-Security-Policy" content="([^"]+)"/)[1];
+  assert.equal(policy, "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'");
 });

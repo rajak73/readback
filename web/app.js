@@ -101,18 +101,55 @@ $('form').onsubmit = async (event) => {
   const [a, b] = [$('f-a').files[0], $('f-b').files[0]]; const from = $('s-from').value; const to = $('s-to').value;
   if (from === to) return say('Choose two different languages.');
   if (served && from !== 'en' && to !== 'en') return say('The free engine works to and from English only.');
-  $('go').disabled = true;
+  $('go').disabled = $('example').disabled = true;
   try {
     say('Reading the files');
     if (served) data = await ask(a, b, from, to, say);
-    else {
-      const [x, y] = await Promise.all([a, b].map(async (f) => readBook(new Uint8Array(await f.arrayBuffer()), f.name)));
-      say('Comparing the two books. A long novel can take a minute.'); await new Promise((r) => setTimeout(r, 50));
-      data = await review(x, y, { from, to });
-    }
+    else data = await localCheck(a, b, from, to, say);
     say(''); report(false);
-  } catch (e) { say(e.message); } finally { $('go').disabled = false; }
+  } catch (e) { say(e.message); } finally { $('go').disabled = $('example').disabled = false; }
 };
+// One comparison for both the worker and browsers that cannot start one.
+async function compare({ files, from, to }, onProgress) {
+  const { readBook, review } = bookTools();
+  const [x, y] = await Promise.all(files.map(({ bytes, name }) => readBook(new Uint8Array(bytes), name)));
+  return review(x, y, { from, to, onProgress });
+}
+
+async function checkInWorker({ data }) {
+  try {
+    const result = await compare(data, (step, done, all) => self.postMessage({ step, done, all }));
+    self.postMessage({ result });
+  } catch (e) { self.postMessage({ error: e.message }); }
+}
+
+async function localCheck(a, b, from, to, say) {
+  const read = () => Promise.all([a, b].map(async (f) => ({ name: f.name, bytes: await f.arrayBuffer() })));
+  const files = await read();
+  let url, worker, reply;
+  try {
+    // Reuse the bundled functions without including the page, example or saved report.
+    const code = `'use strict';\n${bookTools}\n${compare}\nself.onmessage = ${checkInWorker};`;
+    url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    worker = new Worker(url);
+    reply = await new Promise((resolve) => {
+      worker.onerror = (e) => { e.preventDefault(); resolve(null); };
+      worker.onmessageerror = () => resolve(null);
+      worker.onmessage = ({ data }) => {
+        if (data.step) say(data.all > 1 ? `${data.step}: chapter ${data.done} of ${data.all}` : data.step);
+        else resolve(data);
+      };
+      worker.postMessage({ files, from, to }, files.map((f) => f.bytes));
+    });
+  } catch { /* A local file or browser policy may prevent worker startup. */ }
+  finally { worker?.terminate(); if (url) URL.revokeObjectURL(url); }
+
+  if (reply?.error) throw new Error(reply.error);
+  if (reply) return reply.result;
+  say('Comparing the two books. A long novel can take a minute.'); await new Promise((r) => setTimeout(r, 50));
+  // If startup failed asynchronously the transferred buffers are detached.
+  return compare({ files: worker ? await read() : files, from, to });
+}
 async function ask(a, b, from, to, say) {
   const pack = async (f) => { if (!f) return null; const u = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return { name: f.name, data: btoa(s) }; };
   const r = await fetch('/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: await pack(a), target: await pack(b), from, to }) });
