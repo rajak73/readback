@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { chmod, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { makeZip } from '../src/zip.js';
 import { readBook } from '../src/book.js';
 import { match } from '../src/align.js';
@@ -66,7 +67,7 @@ test('a key that a server repeats is not shown', async () => {
 test('results are private files, and the work file can be removed', async (t) => {
   const cache = await fakeEngine(); const home = await mkdtemp(join(tmpdir(), 'readback-'));
   t.after(async () => { await rm(cache, { recursive: true }); await rm(home, { recursive: true }); });
-  const run = (...args) => spawnSync(process.execPath, [new URL('../src/cli.js', import.meta.url).pathname, ...args], { cwd: home, encoding: 'utf8', env: { ...process.env, READBACK_CACHE: cache } });
+  const run = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('../src/cli.js', import.meta.url)), ...args], { cwd: home, encoding: 'utf8', env: { ...process.env, READBACK_CACHE: cache } });
   await writeFile(join(home, 'book.txt'), 'The dog ran to Mary.\n\nIt was a dark night.'); await writeFile(join(home, 'livre.txt'), 'Le chien courut vers Mary.\n\nIl faisait nuit noire.');
   const mode = async (path) => (await stat(join(home, path))).mode & 0o777;
   const windows = process.platform === 'win32'; // it has no such file modes

@@ -1,13 +1,35 @@
 name: test
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 22, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: npm test
+          node-version: ${{ matrix.node }}
+      # What `npm test` runs. Node 20 cannot find the files by itself on Windows, so bash names them.
+      - run: node --test test/*.test.js
       - name: The committed page matches the code
         run: npm run build && git diff --exit-code -- dist
+  # One name for the branch rule to ask for, whatever the versions above are.
+  test:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.run.result }}" = success
