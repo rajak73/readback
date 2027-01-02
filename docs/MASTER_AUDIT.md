@@ -392,3 +392,19 @@ A document with parts missing is now refused with a message. Before, it was read
 Not established: no manuscript of a real author with tracked changes was tried. A Word file that stores its text under other names than `w:`, which Word itself does not do, is reported as having no text.
 
 All 14 findings of section 3 are now closed.
+
+### Reach: Windows, other versions of Node, and long books
+
+| Before | Now |
+|---|---|
+| CI ran on Linux with Node 22 only | Every pull request runs all tests on Linux and Windows with Node 20, 22 and 24, the browser tests too. The result is one check, `test` |
+| On Windows, Git changed the line endings of the files the page is built from, so the page came out different from the committed one | `.gitattributes` keeps them as they are |
+| Tests named the program and Chrome by paths that do not fit Windows | They find both |
+| After a check the program showed `readback clean My Novel-fr`. That failed twice over: the README starts the program with `node src/cli.js`, and a name with a space needs quotes | It shows the command as it has to be typed. A test runs what was shown, on Linux and on Windows |
+| How long a book takes was known only roughly | Measured at 100, 300 and 500 pages, see [Time and memory](EVALUATION.md#time-and-memory). 500 pages take 10 min 19 s, as the README said. Nothing had to be made faster |
+
+**Tried once by hand, and not part of CI:** the real free engine on Windows Server, with Node 20 and 24, in a folder with spaces and accents in its name. It was downloaded, read three lines back, listed the one that had lost its "not", went on from its work file, translated, and cleaned up. CI itself uses a stand-in, so that a test does not depend on a download.
+
+One test is left out on Windows: stopping a paid check with Ctrl+C, because a test cannot send that signal there. Nobody has tried Ctrl+C by hand on Windows.
+
+Still open from step 6: reading back through English for pairs without it (issue #8).

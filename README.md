@@ -18,7 +18,7 @@ node src/cli.js check book.docx translation.epub # makes report.html
 node src/cli.js translate book.docx --to fr      # translates first, then checks
 ```
 
-It reads .docx, .odt, .epub, .txt and .md. A Word file with tracked changes is read as if all of them were accepted. Comments and footnotes are left out. Results go into a folder next to your book, and a stopped job goes on where it was. `node src/cli.js clean folder` removes the work file it leaves there. A 500-page novel takes roughly ten minutes to read back on a 4-core machine.
+It reads .docx, .odt, .epub, .txt and .md. A Word file with tracked changes is read as if all of them were accepted. Comments and footnotes are left out. Results go into a folder next to your book, and a stopped job goes on where it was. `node src/cli.js clean folder` removes the work file it leaves there. A 500-page novel takes about ten minutes on a MacBook Air M1 and up to 2 GB of memory ([times](docs/EVALUATION.md#time-and-memory)).
 
 ### With a paid AI model
 
@@ -29,6 +29,8 @@ export ANTHROPIC_API_KEY=...
 node src/cli.js check book.docx translation.epub --provider anthropic --judge
 node src/cli.js translate book.docx --to fr --provider anthropic
 ```
+
+In PowerShell on Windows the first line is `$env:ANTHROPIC_API_KEY = "..."`.
 
 Other services that speak the common `chat/completions` form work with `--provider compatible --url ... --model ...` and `READBACK_API_KEY`. The address must start with `https://`, unless it is on your own computer. The provider bills you, and the text of your book goes to them.
 
@@ -81,7 +83,7 @@ Use it only for a book whose translation rights are yours. A publisher or an ear
 
 ## Work on it
 
-`npm test` runs the tests. Four of them open the page in Chrome, and are left out if there is none. `npm run build` makes the page again. There are no packages to install. After a change to the checks, `node scripts/example.js` makes the example in the page again.
+`npm test` runs the tests. Four of them open the page in Chrome, and are left out if there is none. On Windows `npm test` needs Node 22 or newer. CI runs the tests on Linux and Windows with Node 20, 22 and 24. `npm run build` makes the page again. There are no packages to install. After a change to the checks, `node scripts/example.js` makes the example in the page again.
 
 The page bundles `web/` and the files named at the top of `src/page.js`. After changing any of them, run `npm run build` and commit `dist/readback.html` with your change: CI checks that it matches the code.
 

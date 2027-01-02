@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { llmEngine } from '../src/engine-llm.js';
 import { translateBook, review } from '../src/run.js';
 import { estimate, dollars } from '../src/cost.js';
@@ -136,7 +137,7 @@ test('a price is given only where it is known', () => {
 
 /** Starts the program. `done` gives what it said and how it ended. */
 function program(args, { cwd, env, input } = {}) {
-  const child = spawn(process.execPath, [new URL('../src/cli.js', import.meta.url).pathname.replace(/^\/(?=\w:)/, ''), ...args], { cwd, env: { ...process.env, ...env } });
+  const child = spawn(process.execPath, [fileURLToPath(new URL('../src/cli.js', import.meta.url)), ...args], { cwd, env: { ...process.env, ...env } });
   let out = ''; let err = ''; child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { err += d; input?.(String(d), child); });
   return { child, done: new Promise((yes) => { child.on('close', (code) => yes({ code, out, err })); }) };
 }

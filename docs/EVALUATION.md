@@ -219,6 +219,22 @@ On a MacBook Air M1 with 8 GB, which was also running other programs, so these a
 - Checking a book once it was read back took 1 to 4 s for *Alice* and 24 s for *Jane Eyre* in these runs, two books at a time. Alone on the machine *Jane Eyre* takes 7 to 11 s.
 - Memory use peaked between 1,084 and 1,476 MB, depending on the book.
 
+How long a person waits, by the length of the book. Measured on 2 January 2027 on the same computer with nothing else heavy running, each time once, with the English text and the French translation of *Jane Eyre* cut to its first 9, 21 and 32 chapters. A page is taken as 300 words.
+
+| | 100 pages | 300 pages | 500 pages |
+|---|---|---|---|
+| Words in the original | 31,338 | 96,098 | 152,988 |
+| `readback check`, the first time | 2 min 15 s | 6 min 27 s | 10 min 19 s |
+| The same command again | 3 s | 6 s | 9 s |
+| Most memory used, the first time | 1.3 GB | 1.6 GB | 1.5 GB |
+| Basic check on the web page, in Chrome | 1.1 s | 4.3 s | 9.5 s |
+| Opening the finished report | 0.1 s | 0.2 s | 0.3 s |
+| Size of the report | 0.9 MB | 2.4 MB | 3.7 MB |
+
+- Nearly all of the first run is the reading back, by four workers at once, which is the most the program uses. A computer with fewer cores, or a busy one, takes longer. macOS counts up to 1.9 GB when memory it has compressed is included.
+- The first use also downloads the engine and the models, 40 MB on disk for French into English. That is not in these times.
+- Times on Windows were not measured.
+
 ## Not established
 
 | Question | Why there is no answer |
@@ -347,3 +363,4 @@ Add a line each time. The more often they are used, the less the numbers mean.
 | 2 January 2027 | First run of all held-out books, for this page, and a try of the commands on two chapters of *Jekyll and Hyde* | Nothing in the program |
 | 2 January 2027 | All held-out books, once, to decide whether the new weights are kept. The rule was written first | The new weights were kept. Nothing was adjusted after the run |
 | 2 January 2027 | All held-out books once with the reading back, and the five published translations once without it, to count how often each grade holds a mistake | Nothing. The limits between the grades were fixed before |
+| 2 January 2027 | *Jane Eyre*, cut to three lengths, to measure time and memory only. No mistakes were planted, and only the number of listed places was seen | Nothing |

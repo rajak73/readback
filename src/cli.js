@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFile, writeFile, mkdir, appendFile, chmod, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { readBook, plain, toEpub, toText } from './book.js';
 import { translateBook, review } from './run.js';
@@ -56,6 +56,10 @@ let lastSaid = 0;
 const progress = (step, done, all) => { if (process.stderr.isTTY || done >= all || Date.now() - lastSaid > 15000) { lastSaid = Date.now(); say(all > 1 ? `${step}: ${done} of ${all}` : step); } };
 
 const WORK = 'work.jsonl';
+/** A path as it has to be typed in a terminal. */
+const typed = (path) => (/^[\w./:-]+$/.test(path) ? path : process.platform === 'win32' ? `"${path}"` : `'${path.replaceAll("'", "'\\''")}'`);
+/** How this program was started, for a command that can be copied. */
+const ME = basename(process.argv[1]) === 'cli.js' ? `node ${typed(relative('', process.argv[1]))}` : 'readback';
 /** Writes a result. It holds the text of a book, so only this account on the computer may read it. */
 async function put(path, content) { await writeFile(path, content, { mode: 0o600 }); await chmod(path, 0o600); }
 
@@ -129,7 +133,7 @@ async function main() {
     await put(join(out, 'report.html'), page({ data }));
     say(''); console.log(`${data.list.length} spots to check in ${data.about.lines} lines. Open ${join(out, 'report.html')}`);
     if (data.about.notReadBack) console.log(`${data.about.notReadBack} of these lines could not be read back, so they were checked less closely. Run the same command again to try them once more.`);
-    console.log(`${WORK} in that folder keeps lines of your book, so that running this again is quick. To remove it: readback clean ${out}`);
+    console.log(`${WORK} in that folder keeps lines of your book, so that running this again is quick. To remove it: ${ME} clean ${typed(dirname(work))}`);
     if (job === 'translate' && !paid) console.log(`This ${languageName(o.to)} is a rough machine draft. Do not publish it.`);
   } catch (error) {
     const e = signal.aborted ? signal.reason : error;
