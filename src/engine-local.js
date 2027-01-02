@@ -83,7 +83,7 @@ function startWorker(file) {
   return { call, thread, has: new Set() };
 }
 
-/** Returns { name, translate(texts, { from, to, onProgress, signal }), close() }. */
+/** Returns { name, translate(texts, { from, to, onProgress, keep, signal }), close() }. keep(i, answer) is called as soon as an answer is in. */
 export async function localEngine({ say, workers = Math.max(1, Math.min(4, availableParallelism() - 1)) } = {}) {
   const dir = await engineFolder(say);
   const crew = Array.from({ length: workers }, () => startWorker(join(dir, 'translator-worker.js')));
@@ -93,7 +93,7 @@ export async function localEngine({ say, workers = Math.max(1, Math.min(4, avail
   return {
     name: 'Firefox translation models, on this computer',
     rough: true,
-    async translate(texts, { from, to, onProgress, signal }) {
+    async translate(texts, { from, to, onProgress, keep, signal }) {
       signal?.throwIfAborted();
       const key = `${from}-${to}`;
       const files = crew.some((w) => !w.has.has(key)) && await modelFiles(from, to, say);
@@ -105,8 +105,8 @@ export async function localEngine({ say, workers = Math.max(1, Math.min(4, avail
           next += size;
           const part = texts.slice(start, start + size);
           const answers = await w.call('translate', { models: [{ from, to }], texts: part.map((text) => ({ text, html: false })) });
+          answers.forEach((r, i) => { out[start + i] = r.target.text.trim(); keep?.(start + i, out[start + i]); });
           if (signal?.aborted) return;
-          answers.forEach((r, i) => { out[start + i] = r.target.text.trim(); });
           onProgress?.(done += part.length, texts.length);
         }
       }));
