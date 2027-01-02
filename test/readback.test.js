@@ -193,6 +193,13 @@ test('names are listed with every form they take', () => {
   assert.ok(namesIn(b.en[0].paras.flat()).has('louise')); const t = nameTable(align(b.en, b.fr)).find((x) => x.word === 'Louise'); assert.equal(t.lines, 14); assert.deepEqual(t.forms.map(([w]) => w), ['Louise', 'louisa']);
 });
 
+test('in German a common noun is no name, though it has a capital', () => {
+  const lines = ['Gestern kam Johanna spät in die Stadt.', 'Da stand Johanna vor der Tür.', 'Die Tür war zu, und Johanna sah durch das Fenster.', 'Er öffnete die Tür und das Fenster.', 'Dann ging Johanna durch die Tür in die Stadt.'];
+  assert.deepEqual([...namesIn(lines, 'de').keys()], ['johanna']); assert.ok(namesIn(lines).has('tur'));
+  // A word that comes only twice is not enough to tell.
+  assert.equal(namesIn(['Dort lag Silber.', 'Er nahm Silber mit.'], 'de').size, 0);
+});
+
 const fake = (over = {}) => { const m = readBackOf(); return { name: 'fake', translate: async (t) => t.map((x) => m.get(x) ?? x), ...over }; };
 test('the whole check gives a list, and lines missing in a row are one spot', async () => {
   const b = book(); const t = asBook(b.fr); t.chapters[0].paras.splice(20, 3); const r = await review(asBook(b.en), t, { from: 'en', to: 'fr', engine: fake() });
