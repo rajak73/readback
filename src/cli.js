@@ -3,7 +3,7 @@ import { readFile, writeFile, mkdir, appendFile, chmod, rm } from 'node:fs/promi
 import { createServer } from 'node:http';
 import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { readBook, toEpub, toText } from './book.js';
+import { readBook, plain, toEpub, toText } from './book.js';
 import { translateBook, review } from './run.js';
 import { localEngine } from './engine-local.js';
 import { llmEngine, PROVIDERS, languageName } from './engine-llm.js';
@@ -109,7 +109,7 @@ async function main() {
   if (o.judge && !paid) throw new Error('--judge needs --provider.');
   if (paid && !o.yes) { console.log(announce(paid, { job, source, target, begun: store.size > 0 })); return; }
   let free; const local = async () => (free ??= await localEngine({ say }));
-  let glossary = o.words ? list(await readFile(o.words, 'utf8')) : undefined;
+  let glossary = o.words ? list(plain(await readFile(o.words), o.words)) : undefined;
   const stop = new AbortController(); const { signal } = stop;
   process.once('SIGINT', () => { say('Stopping. Press Ctrl+C again to quit at once.\n'); stop.abort(new Error('Stopped.')); free?.close(); });
   try {
