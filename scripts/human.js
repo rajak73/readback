@@ -8,7 +8,8 @@ import { parseArgs } from 'node:util';
 import { readBook } from '../src/book.js';
 import { review } from '../src/run.js';
 import { localEngine } from '../src/engine-local.js';
-import { toCsv, fromCsv, answer } from '../src/sheet.js';
+import { fromCsv, answer } from '../src/sheet.js';
+import { toXlsx, fromXlsx } from '../src/workbook.js';
 import { fromSample } from './metrics.js';
 import { random } from './plant.js';
 
@@ -42,15 +43,18 @@ async function main() {
   const { values: o, positionals: [what, ...files] } = parseArgs({ allowPositionals: true, options: { to: { type: 'string' }, from: { type: 'string', default: 'en' }, out: { type: 'string' }, lines: { type: 'string', default: '100' } } });
   if (what === 'sheet' && files.length === 2 && o.to && o.out) {
     // A sheet may have been filled in, so it is never written over. Looked at first, because reading a book back takes minutes.
-    for (const f of ['sheet.csv', 'key.json']) if (await access(join(o.out, f)).then(() => true, () => false)) throw new Error(`${join(o.out, f)} is already there. Give another folder.`);
+    for (const f of ['sheet.xlsx', 'sheet.csv', 'key.json']) if (await access(join(o.out, f)).then(() => true, () => false)) throw new Error(`${join(o.out, f)} is already there. Give another folder.`);
     const [source, target] = await Promise.all(files.map(async (f) => readBook(await readFile(f), f))); const engine = await localEngine({ say: (t) => console.error(t) });
     let data; try { data = await review(source, target, { from: o.from, to: o.to, engine }); } finally { await engine.close(); }
     const { sheet, key } = draw(data, Number(o.lines)); await mkdir(o.out, { recursive: true });
     // Both hold or describe an unpublished book, so only the owner may read them.
-    await writeFile(join(o.out, 'sheet.csv'), toCsv(sheet), { mode: 0o600, flag: 'wx' }); await writeFile(join(o.out, 'key.json'), JSON.stringify(key), { mode: 0o600, flag: 'wx' });
-    console.log(`Give ${join(o.out, 'sheet.csv')} to someone who reads both languages. Keep key.json to yourself.`);
+    await writeFile(join(o.out, 'sheet.xlsx'), toXlsx(sheet, { name: 'Lines', open: HEAD.slice(4), choose: HEAD[4] }), { mode: 0o600, flag: 'wx' }); await writeFile(join(o.out, 'key.json'), JSON.stringify(key), { mode: 0o600, flag: 'wx' });
+    console.log(`Give ${join(o.out, 'sheet.xlsx')} to someone who reads both languages. Keep key.json to yourself.`);
   } else if (what === 'count' && files.length === 1) {
-    const r = count(fromCsv(await readFile(join(files[0], 'sheet.csv'), 'utf8')), JSON.parse(await readFile(join(files[0], 'key.json'), 'utf8')));
+    // Sheets were .csv files once, and a reader may send one back as that. They may also add a title, or a sheet of their own.
+    const csv = await readFile(join(files[0], 'sheet.csv'), 'utf8').catch(() => null); const sheets = csv === null ? await fromXlsx(await readFile(join(files[0], 'sheet.xlsx'))) : [fromCsv(csv)];
+    const isHead = (r) => r[0]?.trim() === HEAD[0]; const rows = sheets.find((s) => s.some(isHead)); if (!rows) throw new Error(`The sheet has no row that starts with “${HEAD[0]}”, the first heading.`);
+    const r = count(rows.slice(rows.findIndex(isHead)), JSON.parse(await readFile(join(files[0], 'key.json'), 'utf8')));
     const say = (x, range) => (x === null ? 'not known' : `${Math.round(x * 100)}%${range ? ` (${range.map((y) => Math.round(y * 100)).join(' to ')})` : ''}`);
     console.log(`Read: ${r.on.read} lines from the list, ${r.off.read} others. Without an answer: ${r.blank}.\nWrong among those on the list: ${say(r.precision, r.precisionRange)}\nWrong among the others: ${say(r.missed, r.missedRange)}\nShare of all wrong lines that is on the list: ${say(r.recall, r.recallRange)}`);
   } else throw new Error('Use: human.js sheet book.txt translation.txt --to fr --out folder, or: human.js count folder');

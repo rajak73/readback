@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { page } from '../src/page.js';
-import { fromCsv, toCsv } from '../src/sheet.js';
+import { toXlsx, fromXlsx } from '../src/workbook.js';
 import { browserPath, openBrowser } from './browser.js';
 
 const skip = !browserPath() && !process.env.CI && 'Chrome was not found. CHROME can name it.';
@@ -27,7 +27,7 @@ async function setUp(t) {
   await browser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
   /** Waits for a saved sheet with this ending, and reads it. */
   const saved = async (ending) => {
-    for (let i = 0; i < 200; i++) { const name = (await readdir(downloads).catch(() => [])).find((f) => f.endsWith(ending)); if (name) return { path: join(downloads, name), rows: fromCsv(await readFile(join(downloads, name), 'utf8')) }; await new Promise((r) => setTimeout(r, 50)); }
+    for (let i = 0; i < 200; i++) { const name = (await readdir(downloads).catch(() => [])).find((f) => f.endsWith(ending)); if (name) return { path: join(downloads, name), rows: (await fromXlsx(await readFile(join(downloads, name))))[0] }; await new Promise((r) => setTimeout(r, 50)); }
     throw new Error(`No file was saved that ends in ${ending}.`);
   };
   return { folder, browser, saved, url: pathToFileURL(file).href };
@@ -55,13 +55,13 @@ test('a list is worked through: filters, marks, notes, the book, and a sheet tha
   assert.equal(await p.run(leave), false); await p.run(press(0, 'Needs fixing')); await p.run(press(1, 'It’s fine'));
   await p.run(`{ const [better, comment] = ${CARDS}[0].querySelectorAll('textarea'); better.focus(); better.value = 'Une ligne, « mieux ».'; better.oninput(); comment.value = '=see page 3'; comment.oninput(); }`);
   assert.equal(await p.run(text('count')), `2 of ${all} checked, 1 to fix`); assert.equal(await p.run(leave), true); assert.doesNotMatch(await p.run('JSON.stringify(localStorage)'), /mieux|page 3/);
-  await p.run(click('keep')); const mine = await saved('my-review.csv'); assert.equal(await p.run(leave), false);
+  await p.run(click('keep')); const mine = await saved('my-review.xlsx'); assert.equal(await p.run(leave), false);
   const [head, ...lines] = mine.rows; const column = (name) => head.findIndex((h) => h.startsWith(name)); assert.equal(new Set(lines.map((l) => l[0])).size, example.list.flatMap((s) => s.rows).length);
-  const noted = lines.find((l) => Number(l[0]) === first); assert.deepEqual([noted[column('Right')], noted[column('Better')], noted[column('Comment')]], ['no', 'Une ligne, « mieux ».', "'=see page 3"]);
+  const noted = lines.find((l) => Number(l[0]) === first); assert.deepEqual([noted[column('Right')], noted[column('Better')], noted[column('Comment')]], ['no', 'Une ligne, « mieux ».', '=see page 3']);
 
   // The sheet for the reader leaves out what is fine. Filled in, it comes back with the answers.
-  await p.run(click('save')); const sheet = await saved('lines-to-check.csv'); const fine = example.list[1].rows[0] + 1; assert.ok(!sheet.rows.some((r) => r[0] === String(fine)));
-  for (const r of sheet.rows.slice(1)) r[column('Right')] = Number(r[0]) === first ? 'yes' : 'no'; const back = join(folder, 'back.csv'); await writeFile(back, toCsv(sheet.rows));
+  await p.run(click('save')); const sheet = await saved('lines-to-check.xlsx'); const fine = example.list[1].rows[0] + 1; assert.ok(!sheet.rows.some((r) => r[0] === String(fine)));
+  for (const r of sheet.rows.slice(1)) r[column('Right')] = Number(r[0]) === first ? 'yes' : 'no'; const back = join(folder, 'back.xlsx'); await writeFile(back, toXlsx(sheet.rows, { name: 'Lines', open: [], choose: sheet.rows[0][column('Right')] }));
   await p.choose('#load', [back]); await p.until(`${text('said')}.includes('loaded')`); assert.equal(await p.run(text('said')), `${all - 1} answers loaded: ${all - 2} to fix, 1 fine.`);
   assert.equal(await p.run(text('count')), `${all} of ${all} checked, ${all - 2} to fix`); assert.equal(await p.run('document.getElementById("show").value'), 'fix');
   await writeFile(back, 'Name,Price\nTea,3\n'); await p.choose('#load', [back]); await p.until(`${text('said')}.includes('not a sheet')`); assert.equal(await p.run(text('count')), `${all} of ${all} checked, ${all - 2} to fix`);

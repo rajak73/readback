@@ -2,12 +2,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { rates, range, atTop, add, fromSample, signTest } from '../scripts/metrics.js';
 import { plant, LANGUAGES, FITTED, UNSEEN, HARMLESS } from '../scripts/plant.js';
 import { lay, follow, prepare, signs, mistakes, chapters } from '../scripts/trial.js';
 import { fit, examples } from '../scripts/fit.js';
-import { draw, count } from '../scripts/human.js';
-import { toCsv, fromCsv } from '../src/sheet.js';
+import { draw, count, HEAD } from '../scripts/human.js';
+import { toXlsx, fromXlsx } from '../src/workbook.js';
 
 const near = (x, y) => assert.ok(Math.abs(x - y) < 0.001, `${x} is not ${y}`);
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/evaluation/${name}`, import.meta.url)));
@@ -86,15 +91,26 @@ test('no work is used both for fitting and for the published numbers', () => {
   for (const b of books) { assert.ok(['development', 'held-out'].includes(b.split)); assert.ok(LANGUAGES.includes(b.to)); assert.ok(b.from === undefined || (LANGUAGES.includes(b.from) && b.from !== b.to)); for (const t of [b.original, b.translation]) assert.ok(t.machine || /^[0-9a-f]{64}$/.test(t.sha256) && Number.isInteger(t.gutenberg), b.id); }
 });
 
-test('a reader is not told which lines were on the list, and the answers are counted right', () => {
+test('a reader is not told which lines were on the list, and the answers are counted right', async () => {
   const rows = Array.from({ length: 50 }, (_, i) => ({ c: 0, a: `Line "${i}", with a comma`, b: i === 3 ? '=1+1' : `Ligne ${i}\nsuite` })); const data = { rows, chapters: ['I'], list: [{ rows: [3, 4] }, { rows: [10] }, { rows: [20] }] };
   const { sheet, key } = draw(data, 10); assert.equal(sheet.length, 15); assert.deepEqual([key.on, key.off, key.listed.filter(Boolean).length], [4, 46, 4]); assert.doesNotMatch(JSON.stringify(sheet), /list|doubt|check/i);
-  const back = fromCsv(toCsv(sheet)); assert.deepEqual(back.map((r) => r.map((x) => x.replace(/^'/, ''))), sheet.map((r) => r.map(String))); assert.ok(back.some((r) => r[3] === "'=1+1"), 'a cell cannot start a formula');
-  assert.deepEqual(fromCsv(toCsv(sheet).replace(/","/g, '";"')), back, 'a sheet saved with semicolons is read too');
+  const [back] = await fromXlsx(toXlsx(sheet, { name: 'Lines', open: HEAD.slice(4), choose: HEAD[4] })); assert.deepEqual(back.map((r) => [...r, '', ''].slice(0, 6)), sheet.map((r) => r.map(String)));
   // Wrong: two of the four on the list, and one of the ten others. One line is left without an answer.
   let on = 0; let off = 0; for (const r of back.slice(1)) r[4] = key.listed[Number(r[0]) - 1] ? (on++ < 2 ? 'No' : 'yes') : (off++ === 0 ? 'no' : off === 10 ? 'not sure' : 'Yes');
   const c = count(back, key); assert.deepEqual([c.on.read, c.on.wrong, c.off.read, c.off.wrong, c.blank], [4, 2, 9, 1, 1]); near(c.precision, 0.5); near(c.recall, 2 / (2 + 46 / 9)); assert.ok(c.recallRange[0] < c.recall && c.recall < c.recallRange[1]);
   assert.equal(fromSample({ on: { lines: 4, read: 4, wrong: 2 }, off: { lines: 46, read: 0, wrong: 0 } }).recall, null, 'without the other lines nothing is known of what was missed');
+});
+
+test('the answers are counted from the folder, as a workbook or as CSV', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'readback-')); const script = fileURLToPath(new URL('../scripts/human.js', import.meta.url)); const run = () => spawnSync(process.execPath, [script, 'count', folder], { encoding: 'utf8' });
+  try {
+    await writeFile(join(folder, 'key.json'), JSON.stringify({ on: 2, off: 2, listed: [true, false] })); assert.match(run().stderr, /sheet\.xlsx/);
+    // The reader has put a title above the headings.
+    const rows = [['Read by a friend', '', '', '', '', ''], HEAD, [1, 'I', 'a', 'b', 'no', ''], [2, 'I', 'c', 'd', 'yes', '']]; await writeFile(join(folder, 'sheet.xlsx'), toXlsx(rows, { name: 'Lines', open: [], choose: '' }));
+    assert.match(run().stdout, /Read: 1 lines from the list, 1 others\. Without an answer: 0\.\nWrong among those on the list: 100%/);
+    await writeFile(join(folder, 'sheet.csv'), `${HEAD.join(';')}\n1;I;a;b;yes;\n2;I;c;d;;\n`); assert.match(run().stdout, /Read: 1 lines from the list, 0 others\. Without an answer: 1\.\nWrong among those on the list: 0%/);
+    await writeFile(join(folder, 'sheet.csv'), 'Name,Price\n'); assert.match(run().stderr, /no row that starts with “Line”/);
+  } finally { await rm(folder, { recursive: true }); }
 });
 
 test('the fit learns from the kinds it may learn from, and from nothing else', () => {

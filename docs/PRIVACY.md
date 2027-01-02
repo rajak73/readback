@@ -17,7 +17,7 @@ Your files are read by the page in your browser and are not uploaded. GitHub hos
 
 When you mark a line as fine or to fix, the browser remembers the mark under the chapter and paragraph number and a short code. The code is calculated from the line, and the line itself is not stored. Marks stay until you clear this site's data in your browser. What you write about a line, a better wording or a comment, can quote the book. So the browser does not keep it, and the page asks before you close it with notes that are not saved. Marks made before 2 January 2027 were stored with the book's title and the first words of each line. They are replaced the next time you open that book's report on the new page.
 
-The sheets you save hold the lines on the list, with the translation and your notes, as plain text in your downloads folder. They stay there until you delete them. A filled-in sheet that you load is read in the browser and not uploaded.
+The sheets you save hold the lines on the list, with the translation and your notes, as an Excel workbook without a password in your downloads folder. They stay there until you delete them. A filled-in sheet that you load is read in the browser and not uploaded.
 
 ## The free engine
 
@@ -40,7 +40,7 @@ The first time, Readback downloads the translation engine from npm and the langu
 ## The test scripts
 
 - `scripts/evaluate.js` on a pair of your own writes nothing of your book to disk. With `--out` it writes counts only.
-- `scripts/human.js sheet` writes up to 200 lines of your book with their translation into `sheet.csv`, for the reader you choose. That file and `key.json` can be opened only by you, and stay until you delete them.
+- `scripts/human.js sheet` writes up to 200 lines of your book with their translation into `sheet.xlsx`, for the reader you choose. That file and `key.json` can be opened only by you, and stay until you delete them.
 
 ## Paid AI models
 

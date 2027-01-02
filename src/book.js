@@ -2,7 +2,7 @@
 import { openZip, makeZip } from './zip.js';
 
 const NAMED = { __proto__: null, amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', eacute: 'é', egrave: 'è', ecirc: 'ê', agrave: 'à', acirc: 'â', ccedil: 'ç', ocirc: 'ô', icirc: 'î', iuml: 'ï', ucirc: 'û', ugrave: 'ù', euml: 'ë', uuml: 'ü', ouml: 'ö', auml: 'ä', szlig: 'ß', ntilde: 'ñ', aacute: 'á', iacute: 'í', oacute: 'ó', uacute: 'ú', atilde: 'ã', otilde: 'õ', oelig: 'œ', shy: '' };
-const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (all, k) => {
+export const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (all, k) => {
   if (k[0] !== '#') return NAMED[k] ?? NAMED[k.toLowerCase()] ?? all;
   const n = /^#x/i.test(k) ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10);
   return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '';
@@ -13,7 +13,7 @@ const tidy = (s) => s.replace(/[\s\u00ad\ufeff]+/g, ' ').replace(/^ | $/g, '');
  * A pattern such as /<a>[^]*?<\/a>/g reads to the end again for each tag left open, so a small broken file could keep it busy for hours.
  * Here a closing tag that is not found is not looked for twice.
  */
-function* spans(text, open, close) {
+export function* spans(text, open, close) {
   const gone = new Set();
   for (let m; (m = open.exec(text));) {
     const tag = close(m); if (gone.has(tag)) continue;
@@ -24,7 +24,7 @@ function* spans(text, open, close) {
   }
 }
 /** The text with those stretches taken out. */
-function without(text, open, close) {
+export function without(text, open, close) {
   let out = ''; let at = 0;
   for (const s of spans(text, open, close)) { out += text.slice(at, s.at); at = s.end; }
   return out + text.slice(at);
@@ -54,7 +54,7 @@ function paragraphs(xml, names) {
   return all;
 }
 const untag = (s) => s.replace(/<[^<>]*>/g, '');
-const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+export const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 const WORD = 'chapter|chapitre|kapitel|cap[ií]tulo|capitolo|prologue|prologo|prólogo|epilogue|épilogue|epilog|epilogo|epílogo';
 const DIVISION = 'book|livre|buch|libro|livro|part|partie|teil|parte';

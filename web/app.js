@@ -112,11 +112,11 @@ function showInBook(row, from) {
 }
 function saveSheet(all, name) {
   const reviews = data.list.map((s) => ({ mark: marks[keyOf(s)], ...notes[keyOf(s)] }));
-  const a = el('a', { href: URL.createObjectURL(new Blob([toCsv(sheetOf(data, reviews, { all, language: nameOf }))], { type: 'text/csv' })), download: `${data.about.title.replace(/[^\p{L}\d]+/gu, '-')}-${name}.csv` });
+  const a = el('a', { href: URL.createObjectURL(new Blob([sheetFile(data, reviews, { all, language: nameOf })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), download: `${data.about.title.replace(/[^\p{L}\d]+/gu, '-')}-${name}.xlsx` });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 async function loadSheet(file) {
-  const { reviews, answered, other } = readSheet(new Uint8Array(await file.arrayBuffer()), data); const n = { ok: 0, fix: 0 };
+  const { reviews, answered, other } = await readSheet(new Uint8Array(await file.arrayBuffer()), data); const n = { ok: 0, fix: 0 };
   for (const [i, { mark, better, comment }] of Object.entries(reviews)) {
     const key = keyOf(data.list[i]); if (mark) { marks[key] = mark; n[mark]++; }
     notes[key] = { better: better || notes[key]?.better, comment: comment || notes[key]?.comment };

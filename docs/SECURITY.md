@@ -15,8 +15,8 @@ An unpublished manuscript, and the key to a paid AI model. It reads files that m
 | A text too big to compare | At most 20 million letters in a book. A chapter that would need too much memory is refused | `security.test.js` |
 | A path inside an archive that points elsewhere | Files inside a book are never written to disk | By design |
 | Text from a book running as code in a report | The text is stored as data and shown as text. The page's security policy blocks outside scripts and connections | `readback.test.js` |
-| A spreadsheet formula in the reviewer's sheet | A cell that starts like a formula gets an apostrophe in front, so it stays text | `sheet.test.js` |
-| A filled-in sheet that is damaged or made to cause harm | Its cells are compared with the report and shown as text in the note fields. A sheet that does not fit the report is refused | `sheet.test.js` |
+| A spreadsheet formula in the reviewer's sheet | Every text is stored as text, and the cells to fill in are set to text too. The workbook holds no formula | `sheet.test.js` |
+| A filled-in sheet that is damaged or made to cause harm | Only the text of its cells is read, no formula, macro or link. It is compared with the report and shown as text in the note fields. The limit of 200 MB holds here too, with at most 5 million cells. A sheet that does not fit the report is refused | `sheet.test.js` |
 | Another website using the local page | The server listens on this computer only, and checks the host and origin of each request | `readback.test.js` |
 | Other accounts on the computer reading results | Files are created for the owner only (mode 0600) | `security.test.js` |
 | The book or key sent without encryption | `http://` addresses are refused, except on this computer | `security.test.js` |

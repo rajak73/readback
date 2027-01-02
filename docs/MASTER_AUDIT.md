@@ -339,7 +339,7 @@ Cancel on the local page had a second half. The program behind it still finishes
 
 `test/page.test.js` tries the page in a real Chrome, on a screen for a computer and one for a phone. It also checks that every control has a name and that nothing is wider than a phone.
 
-Not established: no author and no native reader has worked with the page yet, and it was not tried with a screen reader, in Firefox or in Safari. The sheets were tested with files made for the test, and not with Excel itself. An Excel set to French or German can open a file with commas in a single column. The page says what to do then. A real workbook (.xlsx) would avoid it.
+Not established: no author and no native reader has worked with the page yet, and it was not tried with a screen reader, in Firefox or in Safari. The sheets were tested with files made for the test, and not with Excel itself. An Excel set to French or German can open a file with commas in a single column. So the sheet is a real workbook now, see [below](#the-readers-sheet-as-an-excel-workbook).
 
 ### Paid AI models
 
@@ -438,3 +438,26 @@ The weights were no longer the limit: most small mistakes that were missed had l
 On the books kept aside 59% of the planted mistakes are found in published translations, and 52% before. Without the reading back it is 56% and 49%, and in machine translations 81% and 68%. What got worse, and why these numbers flatter the new signs a little, is under [New signs for small mistakes](EVALUATION.md#new-signs-for-small-mistakes). Nothing changed for books that are not in English.
 
 Still mostly missed: a lost "not" in a published translation, "he" turned into "she", a wrong noun, and a lost "almost" or "perhaps". These need a reader, or a model that reads each line.
+
+### The reader's sheet as an Excel workbook
+
+| Before | Now |
+|---|---|
+| The sheet was a CSV file. An Excel set to French or German could show it all in one column, and the page explained a way around that | It is an .xlsx workbook, which has real columns whatever the language of Excel. The columns have widths, the headings stay in view, and the answer has a list with yes and no |
+| A line that starts with "-" or "=" got an apostrophe in front, which the reader saw | The line is shown as it is. All cells with text are stored as text, so none is a formula |
+| A reader's sheet could be loaded as CSV only | It is loaded as .xlsx or .csv, also with a title above the headings or with a sheet of the reader's own in front. Sheets saved before this change can still be loaded |
+| `scripts/human.js` wrote `sheet.csv` | It writes `sheet.xlsx`, and counts either |
+
+"Save my review" gives a workbook too. Nobody can save a CSV file from the page any more, but every spreadsheet program can make one from the workbook.
+
+The code for it is `src/workbook.js`. No package was added, and .xlsx files are zip files, which Readback could already read and write.
+
+What was tried:
+
+- Microsoft's Open XML SDK found no error in two workbooks written here, for Office 2010, 2019 and 365.
+- LibreOffice and openpyxl showed every text as it was written. A sheet filled in and saved with each of them, in LibreOffice also in its other .xlsx format and as CSV with commas, semicolons and tabs, came back with all 47 answers.
+- 722 workbooks from the tests of Apache POI and LibreOffice were read, some of them damaged on purpose. In the 676 that openpyxl reads in full too, 139,643 cells were compared and none differed. At most 5,000 cells of a sheet were compared. 23 were refused: 12 are locked with a password or are no whole zip files, 8 are damaged in another way, and 3 have "\\" where the names in a zip file should have "/".
+- LibreOffice showed only the first line of each long text, because it does not set the height of the rows itself. So the heights are written into the file. With a font as wide as Calibri nothing was cut in 655 rows of real English and French. The rows are about 45% higher than they need to be. In Chinese, 3 of 60 rows were lower than LibreOffice would make them, by 3 points.
+- Files made to keep the reader busy took less than half a second each.
+
+Not established: **Excel itself, Numbers and Google Sheets were not tried.** Neither Excel nor Numbers is on the computer used here. No native reader has filled in a sheet yet.
