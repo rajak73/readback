@@ -12,7 +12,7 @@ const served = location.protocol.startsWith('http') && document.documentElement.
 const GRADE = { strong: 'Strong sign', moderate: 'Moderate sign', weak: 'Weak sign' };
 // How many in 100 places with a strong sign, and with another one, held a mistake that was put into the published translations kept aside for tests.
 // A test compares these with the counts behind docs/EVALUATION.md.
-const HELD = { read: { strong: 36, other: 9 }, plain: { strong: 44, other: 9 } };
+const HELD = { read: { strong: 35, other: 12 }, plain: { strong: 40, other: 13 } };
 const KINDS = {
   missing: 'something missing', added: 'something added', repeated: 'something said twice', untranslated: 'a line left untranslated', name: 'a wrong name', number: 'a wrong number',
   term: 'a break of your word list', opposite: 'an opposite or exchanged word', not: 'a lost or new “not”', person: '“he” and “she” mixed up', question: 'a question changed', model: 'a mistake, by the AI model', unread: 'no answer from the AI model', meaning: 'other words than yours',

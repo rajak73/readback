@@ -52,14 +52,14 @@ We put known mistakes into translations and counted how many were on the list of
 
 | Mistake, free version | Published translations of 1854 to 1891 | *Alice* translated by the free engine |
 |---|---|---|
-| Passage missing, added, repeated, moved, wrong or left in English | 738 of 880 (84%) | 306 of 320 (96%) |
-| Number or name changed | 135 of 220 (61%) | 67 of 80 (84%) |
-| One small word changed: "not", an opposite, he or she, a noun, a measure of time | 100 of 760 (13%) | 89 of 280 (32%) |
-| **All** | **973 of 1,860 (52%)** | **462 of 680 (68%)** |
+| Passage missing, added, repeated, moved, wrong or left in English | 734 of 880 (83%) | 312 of 320 (98%) |
+| Number or name changed | 137 of 220 (62%) | 76 of 80 (95%) |
+| One small word changed, such as "not", an opposite, he or she, a noun or a measure of time, or two names exchanged | 230 of 760 (30%) | 161 of 280 (57%) |
+| **All** | **1,101 of 1,860 (59%)** | **549 of 680 (81%)** |
 
 - The published translations are *Jane Eyre*, *Alice* and *Jekyll and Hyde*, from English into French, German, Italian or Spanish.
 - **Books not written in English do worse.** In a German novel put into French it found 63 of 255 (25%), and in a French one put into Spanish 69 of 170 (41%).
-- **The free version misses most small changes of meaning.** It compares words, and does not understand the sentence.
+- **The free version misses most small changes of meaning.** It compares words, and does not understand the sentence. It does best with an exchanged name, number, hour or opposite, and worst with a lost "not" and a wrong noun.
 - A free, literary translation gives many false alarms, because it says things in other words.
 - **No person has checked the list against real mistakes yet.** Planted mistakes are cruder than many real ones, so expect fewer real mistakes to be found.
 - A good AI model that reads every line finds more. In an earlier test on four chapters of *Jane Eyre*, put into French by an AI model, it found 78 of 78 planted mistakes and listed 3 other lines. The free version found 111 of 156 there in twice as many rounds, and listed 52 others. For that test a Claude model followed this tool's own instructions on text files. The connection to the paid service itself has been tested only against a stand-in server.
@@ -72,7 +72,7 @@ We put known mistakes into translations and counted how many were on the list of
 - It does not judge style, rhythm or jokes.
 - French, Spanish, German and Italian have two words for "you". A reading back into English hides a wrong one.
 - Bold, italics, pictures and footnotes are lost in the translation it makes.
-- The checks for "not", opposites, "he" and "she", and numbers in words need a book written in English.
+- The checks for "not", opposites, "he" and "she", numbers in words, hours and days, colours, and names in another order need a book written in English.
 - Between two languages that are not English, such as German and French, the free engine reads back through English. That takes twice as long and up to 3 GB of memory, adds mistakes of its own, and mixes up the two words for "you". In our test it found no more mistakes than the basic check, but you can read what the translation says.
 
 ## Your manuscript
