@@ -110,6 +110,7 @@ test('the fit finds which signs tell a mistake from a clean line', () => {
   const w = fit([list]); assert.ok(w.clear > w.some && w.some > 0.5, JSON.stringify(w)); assert.ok(!(w.none > 0.2)); assert.ok(!('against' in w), 'no weight is below zero'); assert.ok(w.start < 0);
   const tenfold = fit([list.map((r) => ({ ...r, signs: { ...r.signs, clear: r.signs.clear * 10 } }))]); assert.ok(Math.abs(tenfold.clear * 10 - w.clear) < 0.1, 'a weight is for the sign as the program measures it');
   // A long book does not count more than a short one.
+  const kept = fit([list], { keep: { start: -4.2, clear: 0.5, unseen: 3 } }); const { some, none, ...same } = kept; assert.deepEqual(same, { start: -4.2, clear: 0.5, unseen: 3 }, 'weights that are kept stay as they were'); assert.ok(some > 0.5, 'and the others are fitted beside them');
   const other = many(440, (i) => row(Number(i < 40), { clear: 0, some: 0, none: 0, against: 0, own: Number(i < 40) })); const once = fit([list, other]); const often = fit([list, [...other, ...other, ...other]]);
   for (const k of Object.keys(once)) assert.ok(Math.abs(once[k] - often[k]) < 0.3 * Math.max(1, once[k]), `${k}: ${once[k]} and ${often[k]}`);
 });
