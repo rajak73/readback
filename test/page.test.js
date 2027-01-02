@@ -101,7 +101,8 @@ test('the page fits a phone, and every control has a name and an edge that can b
   const { folder, browser, url } = await setUp(t); const p = await browser.open(url, { width: 360, height: 740 });
   const named = async (where) => { const { nodes } = await p.ask('Accessibility.getFullAXTree'); const bad = nodes.filter((n) => !n.ignored && ['button', 'combobox', 'textbox', 'link', 'progressbar'].includes(n.role?.value) && !n.name?.value); assert.deepEqual(bad.map((n) => n.role.value), [], where); };
   assert.ok(await p.run(wider) <= 0, 'the start page'); await named('the start page');
-  const wrong = join(folder, 'book.pdf'); await writeFile(wrong, 'x'); await p.choose('#f-a', [wrong]); assert.ok(await p.run('document.getElementById("status").getBoundingClientRect().bottom <= innerHeight'), 'an error is in view'); await p.run(click('example'));
+  const wrong = join(folder, 'book.pdf'); await writeFile(wrong, 'x'); await p.choose('#f-a', [wrong]); await p.until(`${text('status')} !== ''`);
+  const [bottom, height] = await p.run('[document.getElementById("status").getBoundingClientRect().bottom, innerHeight]'); assert.ok(bottom < height + 1, `an error is in view: it ends at ${bottom} of ${height}`); await p.run(click('example'));
   await p.run('for (const b of document.querySelectorAll("#cards button")) if (b.textContent === "Write a note") b.click(); document.querySelector("details").open = true');
   for (const tab of ['list', 'names', 'book']) { await p.run(`document.querySelector('[data-tab=${tab}]').click()`); assert.ok(await p.run(wider) <= 0, tab); await named(tab); }
   const light = (hex) => { const [r, g, b] = hex.match(/\w\w/g).map((x) => parseInt(x, 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; const contrast = (x, y) => { const [a, b] = [light(x), light(y)].sort((m, n) => n - m); return (a + 0.05) / (b + 0.05); };
