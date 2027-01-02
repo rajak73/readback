@@ -1,0 +1,398 @@
+{
+ "about": "Lines for scripts/evaluate.js --cases. They are put between lines of the example in web/example.json, once with the right translation and once with the wrong one. The English and the French were written for this test by an AI model and have not been checked by a native reader. readings: what the free engine gives for each French sentence, saved so that the test needs no download.",
+ "engine": "Firefox translation models, on this computer, model models/fr-en/retrain_hr_EFgIftH_RrCyzl5gjemVNg/exported/model.fren.intgemm.alphas.bin.gz",
+ "cases": [
+  {
+   "kind": "passage left out",
+   "en": "The carriage waited at the gate for an hour. Nobody came down to it, and the horses stamped in the snow.",
+   "right": "La voiture attendit une heure devant la grille. Personne ne descendit, et les chevaux piaffaient dans la neige.",
+   "wrong": "La voiture attendit une heure devant la grille."
+  },
+  {
+   "kind": "passage left out",
+   "en": "Eliza had hidden the key under the mat, and she watched my face while I looked for it in the wrong drawer.",
+   "right": "Eliza avait caché la clef sous le paillasson, et elle observait mon visage pendant que je la cherchais dans le mauvais tiroir.",
+   "wrong": ""
+  },
+  {
+   "kind": "passage left out",
+   "en": "She put the candle down. The stain on the wall had grown since the morning. She took up the candle again.",
+   "right": "Elle posa la bougie. La tache sur le mur avait grandi depuis le matin. Elle reprit la bougie.",
+   "wrong": "Elle posa la bougie. Elle reprit la bougie."
+  },
+  {
+   "kind": "passage added",
+   "en": "Bessie shut the window and drew the curtain.",
+   "right": "Bessie ferma la fenêtre et tira le rideau.",
+   "wrong": "Bessie ferma la fenêtre et tira le rideau. Dehors, un chien aboyait après les passants, et le facteur s'était arrêté pour lui parler."
+  },
+  {
+   "kind": "passage added",
+   "en": "I heard the clock strike in the hall.",
+   "right": "J'entendis l'horloge sonner dans le vestibule.",
+   "wrong": "J'entendis l'horloge sonner dans le vestibule. C'était un cadeau que mon oncle avait rapporté d'un voyage en Hollande."
+  },
+  {
+   "kind": "passage added",
+   "en": "John laughed and went out to his rabbits.",
+   "right": "John rit et sortit voir ses lapins.",
+   "wrong": "John rit et sortit voir ses lapins. Il ne savait pas encore que la ferme serait vendue avant le printemps."
+  },
+  {
+   "kind": "passage repeated",
+   "en": "The fire had gone out, and nobody had thought of lighting it again.",
+   "right": "Le feu s'était éteint, et personne n'avait songé à le rallumer.",
+   "wrong": "Le feu s'était éteint, et personne n'avait songé à le rallumer. Le feu s'était éteint, et personne n'avait songé à le rallumer."
+  },
+  {
+   "kind": "passage repeated",
+   "en": "My cousin turned the pages without reading a word of them.",
+   "right": "Mon cousin tournait les pages sans en lire un mot.",
+   "wrong": "Mon cousin tournait les pages sans en lire un mot. Mon cousin tournait les pages sans en lire un mot."
+  },
+  {
+   "kind": "passage repeated",
+   "en": "There was a letter on the tray, and it was not for me.",
+   "right": "Il y avait une lettre sur le plateau, et elle n'était pas pour moi.",
+   "wrong": "Il y avait une lettre sur le plateau, et elle n'était pas pour moi. Il y avait une lettre sur le plateau, et elle n'était pas pour moi."
+  },
+  {
+   "kind": "wrong name",
+   "en": "Georgiana would not lend me her gloves.",
+   "right": "Georgiana ne voulut pas me prêter ses gants.",
+   "wrong": "Eliza ne voulut pas me prêter ses gants."
+  },
+  {
+   "kind": "wrong name",
+   "en": "It was Bessie who told me of the school.",
+   "right": "Ce fut Bessie qui me parla de la pension.",
+   "wrong": "Ce fut Abbot qui me parla de la pension."
+  },
+  {
+   "kind": "wrong name",
+   "en": "I had lived at Gateshead since I was a baby.",
+   "right": "J'habitais Gateshead depuis que j'étais toute petite.",
+   "wrong": "J'habitais Lowood depuis que j'étais toute petite."
+  },
+  {
+   "kind": "wrong number",
+   "en": "The coach was to leave at six, and it was already half past five.",
+   "right": "La diligence devait partir à six heures, et il était déjà cinq heures et demie.",
+   "wrong": "La diligence devait partir à huit heures, et il était déjà cinq heures et demie."
+  },
+  {
+   "kind": "wrong number",
+   "en": "There were eighty girls in the room, and not one of them spoke.",
+   "right": "Il y avait quatre-vingts jeunes filles dans la salle, et pas une ne parlait.",
+   "wrong": "Il y avait vingt-quatre jeunes filles dans la salle, et pas une ne parlait."
+  },
+  {
+   "kind": "wrong number",
+   "en": "He counted out fifteen pounds and pushed them across the table.",
+   "right": "Il compta quinze livres et les poussa à travers la table.",
+   "wrong": "Il compta cinquante livres et les poussa à travers la table."
+  },
+  {
+   "kind": "negation changed",
+   "en": "I was not sorry for what I had said.",
+   "right": "Je ne regrettais pas ce que j'avais dit.",
+   "wrong": "Je regrettais ce que j'avais dit."
+  },
+  {
+   "kind": "negation changed",
+   "en": "She told the doctor that the child had eaten.",
+   "right": "Elle dit au médecin que l'enfant avait mangé.",
+   "wrong": "Elle dit au médecin que l'enfant n'avait pas mangé."
+  },
+  {
+   "kind": "negation changed",
+   "en": "They never spoke of my father in that house.",
+   "right": "On ne parlait jamais de mon père dans cette maison.",
+   "wrong": "On parlait souvent de mon père dans cette maison."
+  },
+  {
+   "kind": "negation changed",
+   "en": "Nobody had seen the boy leave.",
+   "right": "Personne n'avait vu partir le garçon.",
+   "wrong": "Quelqu'un avait vu partir le garçon."
+  },
+  {
+   "kind": "opposite meaning",
+   "en": "The room was the coldest in the house.",
+   "right": "Cette chambre était la plus froide de la maison.",
+   "wrong": "Cette chambre était la plus chaude de la maison."
+  },
+  {
+   "kind": "opposite meaning",
+   "en": "She accepted the offer before he had finished speaking.",
+   "right": "Elle accepta l'offre avant qu'il eût fini de parler.",
+   "wrong": "Elle refusa l'offre avant qu'il eût fini de parler."
+  },
+  {
+   "kind": "opposite meaning",
+   "en": "I had always loved the sound of rain at night.",
+   "right": "J'avais toujours aimé le bruit de la pluie, la nuit.",
+   "wrong": "J'avais toujours détesté le bruit de la pluie, la nuit."
+  },
+  {
+   "kind": "opposite meaning",
+   "en": "The old man remembered every one of our names.",
+   "right": "Le vieil homme se rappelait chacun de nos noms.",
+   "wrong": "Le vieil homme avait oublié chacun de nos noms."
+  },
+  {
+   "kind": "pronoun changed",
+   "en": "He opened the letter and read it twice.",
+   "right": "Il ouvrit la lettre et la lut deux fois.",
+   "wrong": "Elle ouvrit la lettre et la lut deux fois."
+  },
+  {
+   "kind": "pronoun changed",
+   "en": "I gave him my word that I would stay.",
+   "right": "Je lui donnai ma parole que je resterais.",
+   "wrong": "Je lui donnai ma parole qu'il resterait."
+  },
+  {
+   "kind": "pronoun changed",
+   "en": "She blamed herself for the accident.",
+   "right": "Elle se reprochait l'accident.",
+   "wrong": "Elle me reprochait l'accident."
+  },
+  {
+   "kind": "pronoun changed",
+   "en": "You promised us that the house would be ours.",
+   "right": "Vous nous aviez promis que la maison serait à nous.",
+   "wrong": "Vous nous aviez promis que la maison serait à vous."
+  },
+  {
+   "kind": "small change of meaning",
+   "en": "He nearly fell on the last step.",
+   "right": "Il faillit tomber sur la dernière marche.",
+   "wrong": "Il tomba sur la dernière marche."
+  },
+  {
+   "kind": "small change of meaning",
+   "en": "She must have known that we were listening.",
+   "right": "Elle devait savoir que nous écoutions.",
+   "wrong": "Elle aurait dû savoir que nous écoutions."
+  },
+  {
+   "kind": "small change of meaning",
+   "en": "I stayed because I was afraid.",
+   "right": "Je restai parce que j'avais peur.",
+   "wrong": "Je restai bien que j'eusse peur."
+  },
+  {
+   "kind": "small change of meaning",
+   "en": "The nurse was scolded by the doctor in front of us all.",
+   "right": "La garde fut grondée par le médecin devant nous tous.",
+   "wrong": "La garde gronda le médecin devant nous tous."
+  },
+  {
+   "kind": "small change of meaning",
+   "en": "He pretended to sleep while we talked.",
+   "right": "Il faisait semblant de dormir pendant que nous parlions.",
+   "wrong": "Il prétendait dormir pendant que nous parlions."
+  },
+  {
+   "kind": "small change of meaning",
+   "en": "She could have burned the letter, and she did not.",
+   "right": "Elle aurait pu brûler la lettre, et elle ne le fit pas.",
+   "wrong": "Elle aurait dû brûler la lettre, et elle ne le fit pas."
+  },
+  {
+   "kind": "small change of meaning",
+   "en": "I was to learn the truth only years later.",
+   "right": "Je ne devais apprendre la vérité que des années plus tard.",
+   "wrong": "Je venais d'apprendre la vérité des années plus tôt."
+  },
+  {
+   "kind": "small change of meaning",
+   "en": "He asked whether I was happy there.",
+   "right": "Il demanda si j'étais heureuse là-bas.",
+   "wrong": "Il affirma que j'étais heureuse là-bas."
+  },
+  {
+   "kind": "small change of meaning",
+   "en": "The garden was sensible and plain, like its owner.",
+   "right": "Le jardin était raisonnable et simple, comme son maître.",
+   "wrong": "Le jardin était sensible et simple, comme son maître."
+  },
+  {
+   "kind": "small change of meaning",
+   "en": "She stopped to speak to the porter.",
+   "right": "Elle s'arrêta pour parler au portier.",
+   "wrong": "Elle cessa de parler au portier."
+  },
+  {
+   "kind": "free, and right",
+   "en": "It was raining cats and dogs when we set out.",
+   "right": "Il pleuvait à verse quand nous nous mîmes en route."
+  },
+  {
+   "kind": "free, and right",
+   "en": "She gave me a piece of her mind and slammed the door.",
+   "right": "Elle me dit mes quatre vérités et claqua la porte."
+  },
+  {
+   "kind": "free, and right",
+   "en": "I did not sleep a wink that night.",
+   "right": "Je ne fermai pas l'œil de la nuit."
+  },
+  {
+   "kind": "free, and right",
+   "en": "He had one foot in the grave, and he knew it.",
+   "right": "La mort le guettait, et il ne l'ignorait pas."
+  },
+  {
+   "kind": "free, and right",
+   "en": "The news took my breath away.",
+   "right": "À cette nouvelle, je restai muette de saisissement."
+  },
+  {
+   "kind": "free, and right",
+   "en": "I made up my mind to tell her everything.",
+   "right": "Je résolus de ne rien lui cacher."
+  },
+  {
+   "kind": "free, and right",
+   "en": "The boy was the apple of his mother's eye.",
+   "right": "Le garçon était le trésor de sa mère."
+  },
+  {
+   "kind": "free, and right",
+   "en": "Her heart was in her mouth as the steps came nearer.",
+   "right": "Elle mourait de peur à mesure que les pas approchaient."
+  },
+  {
+   "kind": "built another way, and right",
+   "en": "The servants carried the trunk downstairs.",
+   "right": "La malle fut descendue par les domestiques."
+  },
+  {
+   "kind": "built another way, and right",
+   "en": "When the bell rang, the girls stood up in silence.",
+   "right": "Les jeunes filles se levèrent en silence au son de la cloche."
+  },
+  {
+   "kind": "built another way, and right",
+   "en": "I could not see the road, because the fog was so thick.",
+   "right": "Le brouillard était si épais que je ne distinguais plus la route."
+  },
+  {
+   "kind": "built another way, and right",
+   "en": "The arrival of my uncle changed everything.",
+   "right": "Tout changea lorsque mon oncle arriva."
+  },
+  {
+   "kind": "built another way, and right",
+   "en": "He was tired and hungry, and he sat down by the wall and wept.",
+   "right": "Fatigué, affamé, il s'assit contre le mur. Il pleura."
+  },
+  {
+   "kind": "built another way, and right",
+   "en": "She closed the book. She looked at me. She said nothing.",
+   "right": "Refermant le livre, elle me regarda sans rien dire."
+  },
+  {
+   "kind": "built another way, and right",
+   "en": "It was not until evening that the doctor came.",
+   "right": "Le médecin ne vint que le soir."
+  },
+  {
+   "kind": "built another way, and right",
+   "en": "What I wanted was a friend.",
+   "right": "Je voulais une amie, rien d'autre."
+  }
+ ],
+ "readings": {
+  "La voiture attendit une heure devant la grille.": "The car waited an hour in front of the gate.",
+  "Personne ne descendit, et les chevaux piaffaient dans la neige.": "No one came down, and the horses were piaffed in the snow.",
+  "Eliza avait caché la clef sous le paillasson, et elle observait mon visage pendant que je la cherchais dans le mauvais tiroir.": "Eliza had hidden the key under the doormat, and she was watching my face while I was looking for her in the wrong drawer.",
+  "Elle posa la bougie.": "She put the candle down.",
+  "La tache sur le mur avait grandi depuis le matin.": "The stain on the wall had grown since morning.",
+  "Elle reprit la bougie.": "She took the candle.",
+  "Bessie ferma la fenêtre et tira le rideau.": "Bessie closed the window and pulled the curtain.",
+  "Dehors, un chien aboyait après les passants, et le facteur s'était arrêté pour lui parler.": "Outside, a dog was barking after passers-by, and the postman had stopped to talk to him.",
+  "J'entendis l'horloge sonner dans le vestibule.": "I heard the clock ring in the vestibule.",
+  "C'était un cadeau que mon oncle avait rapporté d'un voyage en Hollande.": "It was a gift that my uncle had brought back from a trip to Holland.",
+  "John rit et sortit voir ses lapins.": "John laughed and went out to see his rabbits.",
+  "Il ne savait pas encore que la ferme serait vendue avant le printemps.": "He did not know that the farm would be sold before spring.",
+  "Le feu s'était éteint, et personne n'avait songé à le rallumer.": "The fire had gone out, and no one had thought about turning it back on.",
+  "Mon cousin tournait les pages sans en lire un mot.": "My cousin turned the pages without reading a word.",
+  "Il y avait une lettre sur le plateau, et elle n'était pas pour moi.": "There was a letter on set, and it wasn't for me.",
+  "Georgiana ne voulut pas me prêter ses gants.": "Georgiana wouldn't lend me her gloves.",
+  "Eliza ne voulut pas me prêter ses gants.": "Eliza wouldn't lend me her gloves.",
+  "Ce fut Bessie qui me parla de la pension.": "It was Bessie who told me about the pension.",
+  "Ce fut Abbot qui me parla de la pension.": "It was Abbot who told me about the pension.",
+  "J'habitais Gateshead depuis que j'étais toute petite.": "I've been living in Gateshead since I was a little girl.",
+  "J'habitais Lowood depuis que j'étais toute petite.": "I've been living in Lowood since I was little.",
+  "La diligence devait partir à six heures, et il était déjà cinq heures et demie.": "The diligence was to leave at six o'clock, and it was already five and a half hours.",
+  "La diligence devait partir à huit heures, et il était déjà cinq heures et demie.": "The diligence was to leave at eight o'clock, and it was already five and a half hours.",
+  "Il y avait quatre-vingts jeunes filles dans la salle, et pas une ne parlait.": "There were eighty girls in the room, and not one was talking.",
+  "Il y avait vingt-quatre jeunes filles dans la salle, et pas une ne parlait.": "There were twenty-four girls in the room, and not one was talking.",
+  "Il compta quinze livres et les poussa à travers la table.": "He counted fifteen books and pushed them through the table.",
+  "Il compta cinquante livres et les poussa à travers la table.": "He counted fifty pounds and pushed them through the table.",
+  "Je ne regrettais pas ce que j'avais dit.": "I didn't regret what I said.",
+  "Je regrettais ce que j'avais dit.": "I regretted what I had said.",
+  "Elle dit au médecin que l'enfant avait mangé.": "She told the doctor that the child had eaten.",
+  "Elle dit au médecin que l'enfant n'avait pas mangé.": "She told the doctor that the child had not eaten.",
+  "On ne parlait jamais de mon père dans cette maison.": "We never talked about my father in this house.",
+  "On parlait souvent de mon père dans cette maison.": "I was often talked about my father in this house.",
+  "Personne n'avait vu partir le garçon.": "No one had seen the boy leave.",
+  "Quelqu'un avait vu partir le garçon.": "Someone had seen the boy leave.",
+  "Cette chambre était la plus froide de la maison.": "This room was the coldest room in the house.",
+  "Cette chambre était la plus chaude de la maison.": "This room was the hottest room in the house.",
+  "Elle accepta l'offre avant qu'il eût fini de parler.": "She accepted the offer before he had finished speaking.",
+  "Elle refusa l'offre avant qu'il eût fini de parler.": "She refused the offer before he had finished speaking.",
+  "J'avais toujours aimé le bruit de la pluie, la nuit.": "I always loved the sound of rain at night.",
+  "J'avais toujours détesté le bruit de la pluie, la nuit.": "I always hated the sound of rain at night.",
+  "Le vieil homme se rappelait chacun de nos noms.": "The old man remembered every one of our names.",
+  "Le vieil homme avait oublié chacun de nos noms.": "The old man had forgotten every one of our names.",
+  "Il ouvrit la lettre et la lut deux fois.": "He opened the letter and read it twice.",
+  "Elle ouvrit la lettre et la lut deux fois.": "She opened the letter and read it twice.",
+  "Je lui donnai ma parole que je resterais.": "I gave him my word that I would stay.",
+  "Je lui donnai ma parole qu'il resterait.": "I gave him my word that he would stay.",
+  "Elle se reprochait l'accident.": "She blamed herself for the accident.",
+  "Elle me reprochait l'accident.": "She blamed me for the accident.",
+  "Vous nous aviez promis que la maison serait à nous.": "You promised us that the house would be ours.",
+  "Vous nous aviez promis que la maison serait à vous.": "You promised us that the house would be yours.",
+  "Il faillit tomber sur la dernière marche.": "He almost fell on the last step.",
+  "Il tomba sur la dernière marche.": "He fell on the last step.",
+  "Elle devait savoir que nous écoutions.": "She must have known we were listening.",
+  "Elle aurait dû savoir que nous écoutions.": "She should have known we were listening.",
+  "Je restai parce que j'avais peur.": "I stayed because I was scared.",
+  "Je restai bien que j'eusse peur.": "I was still afraid.",
+  "La garde fut grondée par le médecin devant nous tous.": "The guard was scolded by the doctor before all of us.",
+  "La garde gronda le médecin devant nous tous.": "The guard scolded the doctor in front of all of us.",
+  "Il faisait semblant de dormir pendant que nous parlions.": "He was pretending to sleep while we were talking.",
+  "Il prétendait dormir pendant que nous parlions.": "He pretended to sleep while we were talking.",
+  "Elle aurait pu brûler la lettre, et elle ne le fit pas.": "She could have burned the letter, and she didn't.",
+  "Elle aurait dû brûler la lettre, et elle ne le fit pas.": "She should have burned the letter, and she didn't.",
+  "Je ne devais apprendre la vérité que des années plus tard.": "I wasn't supposed to learn the truth until years later.",
+  "Je venais d'apprendre la vérité des années plus tôt.": "I had just learned the truth years earlier.",
+  "Il demanda si j'étais heureuse là-bas.": "He asked if I was happy there.",
+  "Il affirma que j'étais heureuse là-bas.": "He said I was happy there.",
+  "Le jardin était raisonnable et simple, comme son maître.": "The garden was reasonable and simple, like its master.",
+  "Le jardin était sensible et simple, comme son maître.": "The garden was sensitive and simple, like its master.",
+  "Elle s'arrêta pour parler au portier.": "She stopped to talk to the doorman.",
+  "Elle cessa de parler au portier.": "She stopped talking to the doorman.",
+  "Il pleuvait à verse quand nous nous mîmes en route.": "It was raining pouring when we started.",
+  "Elle me dit mes quatre vérités et claqua la porte.": "She told me my four truths and slammed the door.",
+  "Je ne fermai pas l'œil de la nuit.": "I didn't close the night's eye.",
+  "La mort le guettait, et il ne l'ignorait pas.": "Death was waiting for him, and he didn't ignore him.",
+  "À cette nouvelle, je restai muette de saisissement.": "To this news, I remained silent with seize.",
+  "Je résolus de ne rien lui cacher.": "I resolved not to hide anything from him.",
+  "Le garçon était le trésor de sa mère.": "The boy was his mother's treasure.",
+  "Elle mourait de peur à mesure que les pas approchaient.": "She died in fear as the steps approached.",
+  "La malle fut descendue par les domestiques.": "The trunk was brought down by the servants.",
+  "Les jeunes filles se levèrent en silence au son de la cloche.": "The girls stood up in silence to the sound of the bell.",
+  "Le brouillard était si épais que je ne distinguais plus la route.": "The fog was so thick that I could no longer distinguish the road.",
+  "Tout changea lorsque mon oncle arriva.": "Everything changed when my uncle arrived.",
+  "Fatigué, affamé, il s'assit contre le mur.": "Tired, hungry, he sat down against the wall.",
+  "Il pleura.": "He's crying.",
+  "Refermant le livre, elle me regarda sans rien dire.": "Closing the book, she looked at me without saying anything.",
+  "Le médecin ne vint que le soir.": "The doctor came only at night.",
+  "Je voulais une amie, rien d'autre.": "I wanted a friend, nothing else."
+ }
+}

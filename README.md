@@ -4,7 +4,7 @@ Shows a novelist what the translation of their book really says, in their own la
 
 > **It shows where to look. It does not prove that the rest is right.** Have a person who reads the language check the list before you publish.
 
-Status: first version, 24 December 2026. Tested on French only, on two old novels.
+Status: first version, 24 December 2026. Tested on old novels translated from English into French, German, Italian and Spanish, with mistakes that were put in on purpose.
 
 ## Use it
 
@@ -42,23 +42,23 @@ Other services that speak the common `chat/completions` form work with `--provid
 
 ## How well it works
 
-We put known mistakes into French translations and counted how many were on the list of lines to check, which is 8% of the lines. The checks were tuned on *The War of the Worlds*. The counts below are from *Jane Eyre*, which was not used for tuning.
+We put known mistakes into translations and counted how many were on the list of lines to check, which is about 8% of the lines. Nothing was tuned on the books below. [EVALUATION.md](docs/EVALUATION.md) has the method, all the counts, and what is not known.
 
-| Translation | Checked by | Mistakes found | Lines on the list with no planted mistake |
-|---|---|---|---|
-| Rough machine French, whole novel | free version | 220 of 260 | 478 of 757 |
-| Published French of 1854, whole novel | free version | 139 of 260 | 429 of 623 |
-| French by an AI model, 4 chapters, 4 rounds | free version | 111 of 156 | 52 of 196 |
-| French by an AI model, 4 chapters, 2 rounds | an AI model that read every line | 78 of 78 | 3 |
+| Mistake, free version | Published translations of 1854 to 1891 | *Alice* translated by the free engine |
+|---|---|---|
+| Passage missing, added, repeated, moved, wrong or left in English | 734 of 880 (83%) | 302 of 320 (94%) |
+| Number or name changed | 135 of 220 (61%) | 65 of 80 (81%) |
+| One small word changed: "not", an opposite, he or she, a noun, a measure of time | 92 of 760 (12%) | 74 of 280 (26%) |
+| **All** | **961 of 1,860 (52%)** | **441 of 680 (65%)** |
 
-- In the rough machine French, everything left out, added, repeated, left in English or wholly wrong was found: 140 of 140.
-- The free version is weak on small things. It found 6 of 20 swapped nouns and 7 of 20 cases of "he" turned into "she" in the same text.
+- The published translations are *Jane Eyre*, *Alice* and *Jekyll and Hyde*, from English into French, German, Italian or Spanish.
+- **The free version misses most small changes of meaning.** It compares words, and does not understand the sentence.
 - A free, literary translation gives many false alarms, because it says things in other words.
-- Planted mistakes are cruder than many real ones, so expect fewer real mistakes to be found.
-- For the last row a Claude model followed this tool's own instructions on text files. The connection to the paid service itself has been tested only against a stand-in server.
+- **No person has checked the list against real mistakes yet.** Planted mistakes are cruder than many real ones, so expect fewer real mistakes to be found.
+- A good AI model that reads every line finds more. In an earlier test on four chapters of *Jane Eyre*, put into French by an AI model, it found 78 of 78 planted mistakes and listed 3 other lines. The free version found 111 of 156 there in twice as many rounds, and listed 52 others. For that test a Claude model followed this tool's own instructions on text files. The connection to the paid service itself has been tested only against a stand-in server.
 - The free engine's French is a draft, not a book. Of 60 lines taken at random from outside the list, an AI reader said 42 needed a fix.
 
-`node scripts/measure.js book.txt traduction.txt` runs the free test again on any English book and its French translation.
+`node scripts/evaluate.js book.txt traduction.txt --to fr` runs the test on an English book of yours and its translation.
 
 ## What it does not do
 
