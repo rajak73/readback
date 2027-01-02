@@ -66,6 +66,22 @@ test('part and book can start paragraphs as well as numbered headings', () => {
   assert.deepEqual(chapters.map((c) => c.title), ['Chapter 1', ...heads]);
   assert.deepEqual(chapters[0].paras, paras);
 });
+test('chapters numbered by a word, and titles that ask or quote, are headings', () => {
+  const heads = ['Erstes Kapitel', 'ZWEITES KAPITEL.', 'Einundzwanzigstes Kapitel: Marleys Geist', 'Zweiter Teil', 'Première partie', 'PREMIÈRE PARTIE LA GUERRE', 'Troisième livre', 'Dernier chapitre – Le retour', 'Primera parte', 'Segundo capítulo', 'Prima parte', 'Primeira parte', 'First Part',
+    'CHAPTER XI. Who Stole the Tarts?', 'Chapter 7: Run!', 'CAPITOLO XI. CHI HA RUBATO LE TORTE?', 'XXVII. “PIECES OF EIGHT”', 'II. M. Myriel', 'XLIX. THE END', 'IIII', '3. Kapitel'];
+  assert.deepEqual(fromText(['A Book', ...heads.flatMap((h) => [h, 'Then he came.'])].join('\n\n')).map((c) => c.title), ['Before the first chapter', ...heads]);
+});
+test('words that look like Roman numerals, names and sentences are not headings', () => {
+  const paras = ['IL A ÉTÉ TIRÉ DE CET OUVRAGE:', 'CIVIL WAR', 'L. Uhland.', 'C. B. Shaw', 'L. M. Alcott', 'I WON’T GO!', '3. Who killed him?', 'First part of the journey was over.', 'Second part-time job.', 'Last part. I promise.',
+    'White Book', 'Part later.', 'Chapter and verse?', 'Parte di me voleva restare.', 'Ein Buch.', 'Erster Teil der Reise war geschafft.', 'Première partie de chasse.'];
+  assert.deepEqual(fromText(['Chapter 1', 'She waited.', ...paras, 'Chapter 2', 'She left.'].join('\n\n')).map((c) => [c.title, c.paras]), [['Chapter 1', ['She waited.', ...paras]], ['Chapter 2', ['She left.']]]);
+});
+test('a chapter number on a line of its own needs no empty line after it', () => {
+  const long = 'El coche partía de la extremidad del barrio de Salamanca, para\natravesar todo Madrid en dirección al de Pozas.';
+  const list = ['I. The Inn 5', 'II. The Road to the Sea 19', 'III. The Ship and her Captain 31', 'IV. The Island 44'].join('\n');
+  const c = fromText(`I\nThe Old Sea-dog\n\nHe came.\n\nChapter 2\n${long}\n\n12\nShe went on.\n\nCHAPTER PAGE\n${list}\n\nThe end.\n`);
+  assert.deepEqual(c.map((x) => [x.title, x.paras]), [['I The Old Sea-dog', ['He came.']], ['Chapter 2', [long.replace('\n', ' '), '12 She went on.', `CHAPTER PAGE ${list.replaceAll('\n', ' ')}`, 'The end.']]]);
+});
 test('a Word file is read, with struck-out text left out', async () => {
   const xml = '<w:document><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Start</w:t></w:r></w:p><w:p w:rsidR="1"><w:r><w:t xml:space="preserve">She said </w:t></w:r><w:del><w:r><w:delText>no</w:delText></w:r></w:del><w:ins><w:r><w:t>yes &amp; left.</w:t></w:r></w:ins></w:p><w:p/></w:body></w:document>';
   const b = await readBook(makeZip([['word/document.xml', xml]]), 'my book.docx');

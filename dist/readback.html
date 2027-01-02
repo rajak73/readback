@@ -208,29 +208,49 @@ const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', 
 const WORD = 'chapter|chapitre|kapitel|cap[ií]tulo|capitolo|prologue|prologo|prólogo|epilogue|épilogue|epilog|epilogo|epílogo';
 const DIVISION = 'book|livre|buch|libro|livro|part|partie|teil|parte';
 const HEADING = new RegExp(`^(?:${WORD}|(${DIVISION}))(?=$|[\\s.:—-]).{0,60}$`, 'iu');
-const NUMERAL = /^(?:[IVXLC]{1,8}|\d{1,3})(?:$|[.:](?:\s.{1,60})?$|\s(?=\P{Lu}*\p{Lu})\P{Ll}{2,60}$)/u;
+const NUMERAL = /^([IVXLC]{1,8}|\d{1,3})(?:$|[.:](?:\s.{1,60})?$|\s(?=\P{Lu}*\p{Lu})\P{Ll}{2,60}$)/u;
+// "L. Uhland." and "V. B. Shaw" are names. "II. M. Myriel" is a title: M. is Monsieur.
+const INITIALS = /^(?:[IVX]\.\s(?!M\.)\p{Lu}\.|[LC]\.\s(?:\p{Lu}\.|\S+$))/u;
 const isShout = (p) => p.length <= 80 && /\p{Lu}/u.test(p) && p === p.toUpperCase();
-const ROMAN = /^(?=[mdclxvi])m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/i;
-const NUMBER_WORDS = new Set([
+// Up to 399, with the older IIII and XXXX. "IL", "CIVIL" and "di" are made of the same letters and are words.
+const ROMAN = /^(?=[clxvi])c{0,3}(xc|xl|l?x{0,4})(ix|iv|v?i{0,4})$/i;
+const ORDINALS = [
+  'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth last',
+  'premier première second seconde dernier dernière',
+  'primero primera primer segundo segunda tercero tercera tercer cuarto cuarta quinto quinta sexto sexta séptimo séptima octavo octava noveno novena décimo décima último última',
+  'primo prima secondo seconda terzo terza quarto quarta quinto quinta sesto sesta settimo settima ottavo ottava nono nona decimo decima ultimo ultima',
+  'primeiro primeira segundo segunda terceiro terceira quarto quarta quinto quinta sexto sexta sétimo sétima oitavo oitava nono nona décimo décima',
+].join(' ').split(' ');
+const NUMBER_WORDS = new Set([...ORDINALS, ...[
   'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty',
-  'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth',
-  'un une deux trois quatre cinq six sept huit neuf dix premier première second seconde deuxième troisième',
+  'un une deux trois quatre cinq six sept huit neuf dix deuxième troisième',
   'eins zwei drei vier fünf sechs sieben acht neun zehn erste erster zweiter dritter',
-  'uno dos tres cuatro cinco seis siete ocho nueve diez primero primera segundo segunda tercero tercera',
-  'uno due tre quattro cinque sei sette otto nove dieci primo prima secondo seconda terzo terza',
-  'um uma dois duas três quatro cinco seis sete oito nove dez primeiro primeira segundo segunda terceiro terceira',
-].join(' ').split(' '));
+  'uno dos tres cuatro cinco seis siete ocho nueve diez',
+  'uno due tre quattro cinque sei sette otto nove dieci',
+  'um uma dois duas três quatro cinco seis sete oito nove dez',
+].join(' ').split(' ')]);
+const isNumber = (w) => /^\d+$/.test(w) || ROMAN.test(w) || NUMBER_WORDS.has(w);
+// "Erstes Kapitel", "Second Part". German and French build these with an ending, as in "einundzwanzigstes" and "troisième".
+const ORDINAL_FIRST = new RegExp(`^(?:\\p{L}+te[rs]?\\s(?:kapitel|buch|teil)|\\p{L}+ième\\s(?:chapitre|livre|partie)|(?:${ORDINALS.join('|')})\\s(?:${WORD}|${DIVISION}))(?![\\p{L}\\d])(.*)$`, 'iu');
 
 function isHeading(p) {
-  if (p.length > 80 || /[,;!?”"»]$/.test(p)) return false;
-  if (NUMERAL.test(p)) return true;
+  if (p.length > 80 || /[,;]$/.test(p) || INITIALS.test(p)) return false;
+  // What ends like this is mostly something said or asked. A title may too, when a chapter number comes before it.
+  const said = /[!?”"»]$/.test(p);
+  const numeral = NUMERAL.exec(p)?.[1];
+  if (numeral && isNumber(numeral)) return !said || /^[IVXLC]+[.:]/.test(p);
+  // More words make it a sentence, as in "First part of the way", unless it is all in capitals or a sign parts them.
+  const rest = ORDINAL_FIRST.exec(p)?.[1];
+  if (rest !== undefined && (isShout(p) || /^(?:\.?$|:|\s?[—–]|\s-\s)/.test(rest))) return true;
   const match = HEADING.exec(p);
   if (!match) return false;
   // "Part" and "Book" can also start a sentence. Look for a number, as in "Book the First".
-  if (!match[1] || isShout(p)) return true;
   const [, next, after] = p.toLowerCase().split(/[\s.:—-]+/);
-  return /^\d+$/.test(next) || ROMAN.test(next) || NUMBER_WORDS.has(next === 'the' ? after : next);
+  return isNumber(next === 'the' ? after : next) || (!said && (!match[1] || isShout(p)));
 }
+
+// A line with nothing but the number of a chapter: "XII", "Chapter 3", "Erstes Kapitel". Digits alone could be the number of a page.
+const isLabel = (line) => /^(?!\d)[^\s.:]+(?:\s[^\s.:]+)?[.:]?$/.test(line) && isHeading(line) && (ORDINAL_FIRST.test(line) || line.toLowerCase().split(/[\s.:]/).some(isNumber));
 
 /** blocks: [{ text, heading? }] in reading order. */
 function chaptersFrom(blocks) {
@@ -258,10 +278,16 @@ function fromText(raw) {
   // Files with blank lines between paragraphs may also have wrapped lines inside them. Others put one paragraph on each line.
   const parts = gaps > lines / 25 ? text.split(/\n[ \t]*\n+/) : text.split('\n');
   const blocks = [];
+  const add = (part, heading) => {
+    const t = tidy(part.replace(/(^|[\s(“‘"'«—-])[_*]{1,2}(?=\S)/g, '$1').replace(/(\S)[_*]{1,2}(?=$|[\s).,;:!?”’"'»—-])/g, '$1'));
+    if (/[\p{L}\d]/u.test(t)) blocks.push(heading ? { text: t, heading: true } : { text: t });
+  };
   for (const part of parts) {
     const md = part.match(/^\s*(#{1,3})\s+(.+)$/s);
-    const t = tidy((md ? md[2] : part).replace(/(^|[\s(“‘"'«—-])[_*]{1,2}(?=\S)/g, '$1').replace(/(\S)[_*]{1,2}(?=$|[\s).,;:!?”’"'»—-])/g, '$1'));
-    if (/[\p{L}\d]/u.test(t)) blocks.push(md ? { text: t, heading: true } : { text: t });
+    const [line, rest] = part.trim().split(/\n([^]*)/);
+    // The name of the chapter, or its first paragraph, can follow the number with no empty line between.
+    const label = !md && rest && isLabel(tidy(line));
+    if (label && tidy(part).length > 80) { add(line); add(rest); } else add(md ? md[2] : part, md || label);
   }
   return chaptersFrom(blocks);
 }
