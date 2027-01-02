@@ -48,13 +48,22 @@ async function engineFolder(say) {
   return dir;
 }
 
-async function modelFiles(from, to, say) {
-  const dir = join(FOLDER, `${from}-${to}`);
-  const names = ['model', 'lexicalShortlist', 'vocab', 'srcVocab', 'trgVocab'];
-  if (!await there(join(dir, 'ready'))) {
-    const { models } = JSON.parse(await get(`${MODELS}/db/models.json`, say));
-    const pick = models[`${from}-${to}`]?.find((m) => m.releaseStatus === 'Release');
-    if (!pick) throw new Error(`The free engine cannot turn "${from}" into "${to}". It works to and from English only.`);
+const pair = ({ from, to }) => `${from}-${to}`;
+/** The steps from one language to another. Mozilla's models all start or end in English, so other pairs go through it. */
+export const route = (from, to) => (from === 'en' || to === 'en' ? [{ from, to }] : [{ from, to: 'en' }, { from: 'en', to }]);
+
+/** Downloads the models that are not here yet, or nothing at all when one of them does not exist. */
+async function fetchModels(steps, say) {
+  const names = ['model', 'lexicalShortlist', 'vocab', 'srcVocab', 'trgVocab']; const need = [];
+  for (const step of steps) if (!await there(join(FOLDER, pair(step), 'ready'))) need.push(step);
+  if (!need.length) return;
+  const { models } = JSON.parse(await get(`${MODELS}/db/models.json`, say));
+  const picks = need.map((step) => {
+    const pick = models[pair(step)]?.find((m) => m.releaseStatus === 'Release');
+    if (!pick) throw new Error(`The free engine cannot turn "${steps[0].from}" into "${steps.at(-1).to}". There is no model from "${step.from}" to "${step.to}".`);
+    return [join(FOLDER, pair(step)), pick];
+  });
+  for (const [dir, pick] of picks) {
     await mkdir(dir, { recursive: true });
     for (const [name, f] of Object.entries(pick.files)) {
       if (!names.includes(name)) continue;
@@ -64,6 +73,9 @@ async function modelFiles(from, to, say) {
     }
     await save(join(dir, 'ready'), pick.files.model.path);
   }
+}
+async function modelFiles(step) {
+  const dir = join(FOLDER, pair(step));
   const read = async (n) => { const b = await readFile(join(dir, n)).catch(() => null); return b && b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
   const vocab = await read('vocab');
   return { model: await read('model'), shortlist: await read('lexicalShortlist'), vocabs: vocab ? [vocab] : [await read('srcVocab'), await read('trgVocab')] };
@@ -80,7 +92,7 @@ function startWorker(file) {
     if (stopped) { no(stopped); return; }
     open.set(++id, [yes, no]); thread.postMessage({ id, name, args });
   });
-  return { call, thread, has: new Set() };
+  return { call, thread, has: new Map() };
 }
 
 /** Returns { name, translate(texts, { from, to, onProgress, keep, signal }), close() }. keep(i, answer) is called as soon as an answer is in. */
@@ -95,16 +107,19 @@ export async function localEngine({ say, workers = Math.max(1, Math.min(4, avail
     rough: true,
     async translate(texts, { from, to, onProgress, keep, signal }) {
       signal?.throwIfAborted();
-      const key = `${from}-${to}`;
-      const files = crew.some((w) => !w.has.has(key)) && await modelFiles(from, to, say);
+      const steps = route(from, to); const files = new Map();
+      await fetchModels(steps, say);
+      for (const step of steps) if (crew.some((w) => !w.has.has(pair(step)))) files.set(step, await modelFiles(step));
       signal?.throwIfAborted();
       const out = new Array(texts.length); const size = 32; let next = 0; let done = 0;
       await Promise.all(crew.map(async (w) => {
-        if (!w.has.has(key)) { await w.call('loadTranslationModel', { from, to }, files); w.has.add(key); }
+        // A model takes more than 100 MB in every worker, so those of an earlier job go first.
+        for (const [name, step] of w.has) if (!steps.some((s) => pair(s) === name)) { await w.call('freeTranslationModel', step); w.has.delete(name); }
+        for (const step of steps) if (!w.has.has(pair(step))) { await w.call('loadTranslationModel', step, files.get(step)); w.has.set(pair(step), step); }
         for (let start = next; start < texts.length && !signal?.aborted; start = next) {
           next += size;
           const part = texts.slice(start, start + size);
-          const answers = await w.call('translate', { models: [{ from, to }], texts: part.map((text) => ({ text, html: false })) });
+          const answers = await w.call('translate', { models: steps, texts: part.map((text) => ({ text, html: false })) });
           answers.forEach((r, i) => { out[start + i] = r.target.text.trim(); keep?.(start + i, out[start + i]); });
           if (signal?.aborted) return;
           onProgress?.(done += part.length, texts.length);

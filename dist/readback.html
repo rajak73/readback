@@ -904,16 +904,21 @@ function opposite(a, b) {
   return null;
 }
 
-/** Words that are nearly always capitalised, even inside a sentence: people, places, made-up things. */
-function namesIn(texts) {
-  const seen = new Map();
+// German gives every noun a capital. Before a common noun there is mostly an article or the like, and before a name hardly ever.
+const BEFORE_NOUN = /^(?:de[rmsn]|die|das|[mdsk]?ein(?:e[rmsn]?)?|ihre?[rmsn]?|unse?re?[rmsn]?|eue?re?[rmsn]?|(?:dies|jen|jed|welch|manch|solch|all|viel|wenig|beid|einig)e[rmsn]?|zu[mr]|[ia]m|vo[mn]|beim|ins|ans|aufs)$/;
+/** Words that are nearly always capitalised, even inside a sentence: people, places, made-up things. from: the language of the texts. */
+function namesIn(texts, from) {
+  const seen = new Map(); let last = '';
   for (const t of texts) for (const x of words(t)) {
+    const noun = from === 'de' && BEFORE_NOUN.test(last); last = x.w.toLowerCase();
     const k = fold(x.w).replace(/['’]s$/, ''); if (k.length < 3 || /^\d/.test(k)) continue;
-    const s = seen.get(k) ?? { all: 0, mid: 0, low: 0, w: x.w.replace(/['’]s$/, '') };
-    s.all++; if (!x.cap) s.low++; else if (!x.first) { s.mid++; if (/\p{Ll}/u.test(x.w)) s.w = x.w.replace(/['’]s$/, ''); }
+    const s = seen.get(k) ?? { all: 0, mid: 0, low: 0, noun: 0, w: x.w.replace(/['’]s$/, '') };
+    s.all++; if (!x.cap) s.low++; else if (!x.first) { s.mid++; s.noun += noun; if (/\p{Ll}/u.test(x.w)) s.w = x.w.replace(/['’]s$/, ''); }
     seen.set(k, s);
   }
-  return new Map([...seen].filter(([, s]) => s.mid >= 2 && s.low <= s.all * 0.1).map(([k, s]) => [k, { word: s.w, times: s.all }]));
+  // The half keeps out words that come too seldom to tell.
+  const common = (s) => from === 'de' && s.noun + 0.5 >= s.mid * 0.2;
+  return new Map([...seen].filter(([, s]) => s.mid >= 2 && s.low <= s.all * 0.1 && !common(s)).map(([k, s]) => [k, { word: s.w, times: s.all }]));
 }
 
 const count = (texts) => { const n = new Map(); for (const t of texts) for (const x of words(t)) { const k = fold(x.w); n.set(k, (n.get(k) ?? 0) + 1); } return n; };
@@ -921,14 +926,14 @@ const less = (from, take) => { const rest = [...take]; return from.filter((x) =>
 const text = (list) => list.join(' ');
 
 /**
- * found: what align() returned. english: whether the author's language is English, which some checks need.
+ * found: what align() returned. from: the author's language. Some checks need it to be English.
  * Adds to each row { chance, reasons: [{ kind, say }], lost: [words of the original], extra: [words of the reading back] }.
  */
-function examine(found, { english = true, glossary = [] } = {}) {
-  const { rows, links, backLinks } = found;
+function examine(found, { from: language = 'en', glossary = [] } = {}) {
+  const { rows, links, backLinks } = found; const english = language === 'en';
   const read = rows.some((r) => r.back);
   const aText = rows.flatMap((r) => r.a); const bText = rows.flatMap((r) => r.b);
-  const nameA = namesIn(aText); const nameB = namesIn(bText);
+  const nameA = namesIn(aText, language); const nameB = namesIn(bText);
   const inA = count(aText); const inB = count(bText);
   const totalA = [...inA.values()].reduce((x, y) => x + y, 0) || 1; const totalB = [...inB.values()].reduce((x, y) => x + y, 0) || 1;
   // Small words that are common in the original and rare in the translation give away a passage left untranslated.
@@ -1075,9 +1080,9 @@ const clip = (s, n = 90) => (s.length <= n ? s : `${s.slice(0, n).replace(/\s+\S
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** For every name: how often it comes, and what stands in its place in the translation. */
-function nameTable(found) {
+function nameTable(found, from) {
   const { rows } = found;
-  const names = namesIn(rows.flatMap((r) => r.a)); const bNames = namesIn(rows.flatMap((r) => r.b));
+  const names = namesIn(rows.flatMap((r) => r.a), from); const bNames = namesIn(rows.flatMap((r) => r.b));
   // Every line is split into words once, and not again for every name.
   const pairs = rows.filter((r) => r.a.length && r.b.length).map((r) => ({
     src: new Set(words(text(r.a)).map((x) => fold(x.w).replace(/['’]s$/, ''))), t: words(text(r.b)).map((x) => ({ w: fold(x.w), cap: x.cap })),
@@ -1141,7 +1146,7 @@ async function translateBook(book, { engine, from, to, glossary, style, store = 
   const titled = book.chapters.filter((c) => !c.front);
   const paras = [...book.chapters.flatMap((c) => c.paras), ...titled.map((c) => c.title)]; let out;
   if (engine.paragraphs) {
-    glossary ??= await wordList([...namesIn(paras).values()].sort((x, y) => y.times - x.times).slice(0, 150).map((n) => n.word), { engine, from, to, store, signal });
+    glossary ??= await wordList([...namesIn(paras, from).values()].sort((x, y) => y.times - x.times).slice(0, 150).map((n) => n.word), { engine, from, to, store, signal });
     const tag = `${engine.name}|${from}|${to}|${style ?? ''}|${JSON.stringify(glossary)}`;
     out = await withStore(paras, store, tag, (part, at, all, keep) => engine.paragraphs(part, { from, to, glossary, style, keep, signal, onProgress: (n) => onProgress?.('Translating', at + n, all) }), signal);
   } else {
@@ -1166,7 +1171,7 @@ async function examineBooks(source, target, { from, to, engine, glossary = [], s
   const matched = align(a, b, back, onProgress); let notReadBack = 0;
   // The reader may give no answer for a line. What that line says is then unknown, not wrong.
   for (const r of matched.rows) if (r.back && r.b.some((s, i) => !r.back[i] && /[\p{L}\d]/u.test(s))) { r.back = undefined; notReadBack++; }
-  return { found: examine(matched, { english: from === 'en', glossary }), a, b, notReadBack };
+  return { found: examine(matched, { from, glossary }), a, b, notReadBack };
 }
 
 /** What the model says is wrong with each pair, or FINE, or '' if it gave no answer. Answers are kept, so a stopped check does not pay for them again. */
@@ -1227,7 +1232,7 @@ function pack(found, a, about) {
     chapters: a.map((c) => c.title),
     rows: found.rows.map((r) => ({ c: r.chapter, p: r.para, a: r.a.join(' '), b: r.b.join(' '), k: r.back?.join(' ') ?? '', lost: r.lost, extra: r.extra, why: r.reasons.map((x) => x.say) })),
     list: listed.map((s) => ({ rows: s.rows, side: s.side, grade: gradeOf(s), kinds: kindsOf(s) })),
-    names: nameTable(found).slice(0, 80),
+    names: nameTable(found, about.from).slice(0, 80),
     unknown: [...new Set(found.rows.flatMap((r) => r.unknown ?? []))].slice(0, 200),
   };
 }
@@ -1465,7 +1470,7 @@ function report(example) {
   document.title = `Readback: ${about.title}`;
   const blind = about.notReadBack ? ` ${many(about.notReadBack, 'line')} could not be read back, so only names, figures and length were checked there.` : '';
   $('sum').textContent = `${n ? `${many(n, 'place')} to look at, about ${Math.max(1, part)}% of the book: ${grades.map(([g, count]) => many(count, `${g} sign`)).join(', ')}. ${gone ? `${many(gone, 'line')} of yours ${gone === 1 ? 'has' : 'have'} nothing in the translation.` : 'No line of yours is missing altogether.'}` : 'Nothing stood out in this translation.'}${blind}`;
-  $('limits').textContent = `This shows where to look first. It does not prove that the other lines are right, and it cannot judge style. Have a person who reads ${to} check the list before you publish.${about.judge ? ` An AI model also read ${about.judged.toLocaleString('en')} pairs of lines.${about.unread ? ` It gave no answer for ${about.unread.toLocaleString('en')}.` : ''}` : ''}${about.reader ? ' The reading back is done by a machine too, so an odd line can be its mistake and not the translation’s.' : ''}`;
+  $('limits').textContent = `This shows where to look first. It does not prove that the other lines are right, and it cannot judge style. Have a person who reads ${to} check the list before you publish.${about.judge ? ` An AI model also read ${about.judged.toLocaleString('en')} pairs of lines.${about.unread ? ` It gave no answer for ${about.unread.toLocaleString('en')}.` : ''}` : ''}${about.reader ? ' The reading back is done by a machine too, so an odd line can be its mistake and not the translation’s.' : ''}${about.rough && about.from !== 'en' && about.to !== 'en' ? ' It went through English on the way, which adds mistakes of its own and can turn a formal “you” into a familiar one.' : ''}`;
   $('exnote').hidden = !example; $('start').hidden = true; $('report').hidden = false;
   $('names').replaceChildren(...data.names.map((x) => el('tr', {}, el('td', { textContent: x.word }), el('td', { textContent: x.lines }), el('td', { textContent: [...x.forms.map(([w, c]) => `${w} (${c})`), x.unmatched ? `another way (${x.unmatched})` : ''].filter(Boolean).join(', ') }))));
   $('odd').hidden = !data.unknown?.length; $('unknown').textContent = (data.unknown ?? []).join(', ');
@@ -1475,7 +1480,7 @@ function report(example) {
   const held = HELD[data.rows.some((r) => r.k) ? 'read' : 'plain'];
   $('grades').textContent = about.judge
     ? 'What the AI model reports always counts as a strong sign. How often it is right was tried in one small test only, so look at each one.'
-    : `We put mistakes into published translations to test this. Of the places with a strong sign ${held.strong} in 100 held one, and of the others ${held.other} in 100. So a strong sign is the place to begin, and no proof. This is not the chance that a line of your book is wrong.`;
+    : `We put mistakes into published translations of English books to test this. Of the places with a strong sign ${held.strong} in 100 held one, and of the others ${held.other} in 100. So a strong sign is the place to begin, and no proof. This is not the chance that a line of your book is wrong.`;
   if (data.list.some((s) => s.kinds.includes('term'))) $('grades').textContent += ' What breaks your own word list always counts as a strong sign.';
   $('tongue').textContent = to; $('lines').replaceChildren(); $('show').value = 'open'; cards(true); tab('list');
 }
@@ -1494,7 +1499,7 @@ const FULL = el('a', { href: 'https://github.com/rajak73/readback#use-it', textC
 const FACTS = served ? [
   ['It finds', 'Lines that are missing, added, repeated or left untranslated, wrong names and numbers, and lines that say something else when they are read back.'],
   ['It misses', 'Many small changes of meaning. An AI model finds more, but then the company that runs it gets your book. So that is started on the command line only, with --provider.'],
-  ['Your files', 'They stay on this computer. Only the translation models are downloaded. A whole novel can take ten minutes or more.'],
+  ['Your files', 'They stay on this computer. Only the translation models are downloaded. A whole novel can take ten minutes or more, and twice that between two languages that are not English.'],
   ['No translation?', 'Leave that field empty, and a rough one is made.'],
 ] : [
   ['It finds', 'Lines that are missing, added, repeated or left untranslated, and wrong names.'],
@@ -1536,7 +1541,6 @@ $('form').onsubmit = async (event) => {
   event.preventDefault();
   const [a, b] = [$('f-a').files[0], $('f-b').files[0]]; const from = $('s-from').value; const to = $('s-to').value;
   if (from === to) return say('Choose two different languages.', true);
-  if (served && from !== 'en' && to !== 'en') return say('The free engine works to and from English only.', true);
   const problem = problemWith([a, b].filter(Boolean)); if (problem) return say(problem, true);
   stop = new AbortController(); const { signal } = stop; const busy = (yes) => { $('go').disabled = $('example').disabled = yes; $('stop').hidden = !yes; };
   busy(true); $('stop').focus();
