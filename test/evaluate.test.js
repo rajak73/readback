@@ -120,10 +120,11 @@ test('the signs of a spoiled book come with the rows each mistake touched', asyn
   const of = (kind) => marks.filter((m) => m.kind === kind).flatMap((m) => m.rows).map((i) => rows[i].features); assert.ok(of('sentence left out').some((f) => f.missing)); assert.ok(of('sentence said twice').some((f) => f.repeated)); assert.ok(of('sentence added').some((f) => f.added));
 });
 test('the page tells the measured share of mistakes for each sign', async () => {
-  const { results, withoutReadingBack } = fixture('results.json'); const { books } = fixture('books.json');
+  const { results, withoutReadingBack, notFromEnglish } = fixture('results.json'); const { books } = fixture('books.json');
   const published = books.filter((b) => b.split === 'held-out' && !b.from && !b.translation.machine).map((b) => b.id); assert.equal(published.length, 5);
   const of = (grades) => { const sum = (names) => { const all = grades.flatMap((g) => names.map((n) => g[n])); return Math.round(100 * all.reduce((n, g) => n + g.right, 0) / all.reduce((n, g) => n + g.listed, 0)); }; return { strong: sum(['strong']), other: sum(['moderate', 'weak']) }; };
   const measured = { read: of(published.map((id) => results[id].grades)), plain: of(published.map((id) => withoutReadingBack[id])) };
   const app = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8'); const numbers = (mode) => { const [, strong, other] = app.match(new RegExp(`${mode}: \\{ strong: (\\d+), other: (\\d+) \\}`)); return { strong: Number(strong), other: Number(other) }; };
   assert.deepEqual({ read: numbers('read'), plain: numbers('plain') }, measured);
+  const others = books.filter((b) => b.split === 'held-out' && b.from).map((b) => of([notFromEnglish.readBack[b.id].grades]).strong); assert.ok(app.includes(`about ${others.join(' and ')} in 100 of the strong signs`), String(others));
 });

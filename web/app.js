@@ -145,7 +145,7 @@ function report(example) {
   const held = HELD[data.rows.some((r) => r.k) ? 'read' : 'plain'];
   $('grades').textContent = about.judge
     ? 'What the AI model reports always counts as a strong sign. How often it is right was tried in one small test only, so look at each one.'
-    : `We put mistakes into published translations of English books to test this. Of the places with a strong sign ${held.strong} in 100 held one, and of the others ${held.other} in 100. So a strong sign is the place to begin, and no proof. This is not the chance that a line of your book is wrong.`;
+    : `We put mistakes into published translations of English books to test this. Of the places with a strong sign ${held.strong} in 100 held one, and of the others ${held.other} in 100. So a strong sign is the place to begin, and no proof.${about.from === 'en' ? '' : ' In two books that were not in English it was less: about 10 and 25 in 100 of the strong signs.'} This is not the chance that a line of your book is wrong.`;
   if (data.list.some((s) => s.kinds.includes('term'))) $('grades').textContent += ' What breaks your own word list always counts as a strong sign.';
   $('tongue').textContent = to; $('lines').replaceChildren(); $('show').value = 'open'; cards(true); tab('list');
 }

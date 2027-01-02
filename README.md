@@ -58,20 +58,22 @@ We put known mistakes into translations and counted how many were on the list of
 | **All** | **973 of 1,860 (52%)** | **462 of 680 (68%)** |
 
 - The published translations are *Jane Eyre*, *Alice* and *Jekyll and Hyde*, from English into French, German, Italian or Spanish.
+- **Books not written in English do worse.** In a German novel put into French it found 63 of 255 (25%), and in a French one put into Spanish 69 of 170 (41%).
 - **The free version misses most small changes of meaning.** It compares words, and does not understand the sentence.
 - A free, literary translation gives many false alarms, because it says things in other words.
 - **No person has checked the list against real mistakes yet.** Planted mistakes are cruder than many real ones, so expect fewer real mistakes to be found.
 - A good AI model that reads every line finds more. In an earlier test on four chapters of *Jane Eyre*, put into French by an AI model, it found 78 of 78 planted mistakes and listed 3 other lines. The free version found 111 of 156 there in twice as many rounds, and listed 52 others. For that test a Claude model followed this tool's own instructions on text files. The connection to the paid service itself has been tested only against a stand-in server.
 - The free engine's French is a draft, not a book. Of 60 lines taken at random from outside the list, an AI reader said 42 needed a fix.
 
-`node scripts/evaluate.js book.txt traduction.txt --to fr` runs the test on an English book of yours and its translation.
+`node scripts/evaluate.js book.txt traduction.txt --to fr` runs the test on a book of yours and its translation. Add `--from de` if it is not written in English.
 
 ## What it does not do
 
 - It does not judge style, rhythm or jokes.
 - French, Spanish, German and Italian have two words for "you". A reading back into English hides a wrong one.
 - Bold, italics, pictures and footnotes are lost in the translation it makes.
-- The checks for "not", opposites, "he" and "she", and numbers in words need a book written in English. The free engine works to and from English only.
+- The checks for "not", opposites, "he" and "she", and numbers in words need a book written in English.
+- Between two languages that are not English, such as German and French, the free engine reads back through English. That takes twice as long and up to 3 GB of memory, adds mistakes of its own, and mixes up the two words for "you". In our test it found no more mistakes than the basic check, but you can read what the translation says.
 
 ## Your manuscript
 
