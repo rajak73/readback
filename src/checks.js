@@ -197,15 +197,18 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function nameTable(found) {
   const { rows } = found;
   const names = namesIn(rows.flatMap((r) => r.a)); const bNames = namesIn(rows.flatMap((r) => r.b));
+  // Every line is split into words once, and not again for every name.
+  const pairs = rows.filter((r) => r.a.length && r.b.length).map((r) => ({
+    src: new Set(words(text(r.a)).map((x) => fold(x.w).replace(/['’]s$/, ''))), t: words(text(r.b)).map((x) => ({ w: fold(x.w), cap: x.cap })),
+  }));
   const out = [];
   for (const [k, { word }] of names) {
     let lines = 0; let same = 0; const other = new Map();
-    for (const r of rows) {
-      if (!r.a.length || !r.b.length || !words(text(r.a)).some((x) => fold(x.w).replace(/['’]s$/, '') === k)) continue;
+    for (const { src, t } of pairs) {
+      if (!src.has(k)) continue;
       lines++;
-      const t = words(text(r.b)); const src = new Set(words(text(r.a)).map((x) => fold(x.w).replace(/['’]s$/, '')));
-      if (t.some((x) => fold(x.w) === k)) { same++; continue; }
-      for (const w of new Set(t.filter((x) => (x.cap && bNames.has(fold(x.w))) || fold(x.w).slice(0, 4) === k.slice(0, 4)).map((x) => fold(x.w)))) if (!src.has(w)) other.set(w, (other.get(w) ?? 0) + 1);
+      if (t.some((x) => x.w === k)) { same++; continue; }
+      for (const w of new Set(t.filter((x) => (x.cap && bNames.has(x.w)) || x.w.slice(0, 4) === k.slice(0, 4)).map((x) => x.w))) if (!src.has(w)) other.set(w, (other.get(w) ?? 0) + 1);
     }
     if (lines < 2) continue;
     const forms = [...(same ? [[word, same]] : []), ...[...other].filter(([w, n]) => n >= 2 || similar(w, k)).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([w, n]) => [bNames.get(w)?.word ?? w, n])];

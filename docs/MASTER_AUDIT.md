@@ -286,7 +286,7 @@ Step 3 of section 7 is done up to, but not including, the change of weights. [EV
 The evaluation also showed two things to fix:
 
 - **Chapter headings in text files.** *Fixed on 2 January 2027.* "Erstes Kapitel" was not seen as a heading, so a German book became one chapter. A numbered title that ends in a question mark was missed too, and so was a number with its title on the next line. "IL" in capitals at the start of a French line, and initials such as "L. Uhland.", were taken for Roman numerals. The numbers are below.
-- **Matching is slow.** On an 8 GB MacBook Air M1, *Jane Eyre* took 197 s to match once it had been read back.
+- **Matching is slow.** *Fixed on 2 January 2027.* On an 8 GB MacBook Air M1, *Jane Eyre* took 197 s to check once it had been read back. Most of it was the matching, and the table of names split the whole book into words again for every name. The numbers are at the end of this section.
 
 **Chapter headings, before and after the fix.** A text file does not mark its headings, so the program has to recognise them. This was tried on 66 novels picked at random from Project Gutenberg, in the six languages of the page. The headings marked in the web version of each book were taken as the right answer. The rules were written with 33 of the books. These are the other 33:
 
@@ -306,5 +306,18 @@ A missed heading costs far more than a title. This is the offline check of two w
 | *The Picture of Dorian Gray*, English and German (174 and 44238) | 11,684 of 11,910 | 33 of 5,801 |
 
 The published results on the held-out books are the same as before. *The War of the Worlds*, a development book, was measured again, since a printer's notice that began with "IL" no longer counts as one of its chapters. The script that compared the headings is not part of this repository.
+
+**Matching, before and after the fix.** The time of the whole check once the text has been read back, or without reading back where it says offline. One book at a time on the same machine:
+
+| Book | Before | After |
+|---|---|---|
+| *Jane Eyre*, French, 7,716 lines | 104 s | 7 and 11 s, run twice |
+| *The Picture of Dorian Gray*, German, 5,801 lines, offline | 75.5 s | 6.3 s |
+| *Alice*, German, 1,112 lines | 8.6 s | 1.7 s |
+| *Alice*, Italian, offline, the first 600 paragraphs as one chapter, matching only | 19.5 s | 2.2 s |
+
+The result is the same to the last digit. Nine pairs of books were checked with the old and the new code, seven with their saved readings and eight offline, and the complete output was compared by its SHA-256: 15 checks, no difference. The saving comes from looking up once which words two passages share, where it was done up to twenty times, and from dropping a way of matching as soon as it cannot win.
+
+**A crash found on the way, and fixed.** The offline check stopped with "r.slice is not a function" when a book had the word "constructor" in it, which is an ordinary word in English, Spanish and Portuguese. JavaScript keeps a function under that name in every plain table.
 
 Still open from section 3: tracked moves (6), text boxes (7), UTF-16 files (8), and the provider and port problems (11 to 14).

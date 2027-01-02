@@ -3,32 +3,42 @@
 
 /** pairs: [[aIds, bIds]]. Returns Map(a -> [{ b, p, n }]), the likely partners of each a, where n is how many sentences share both. */
 export function learn(pairs, { rounds = 5, floor = 0.06, keep = 8 } = {}) {
-  const cells = new Map(); // b -> Map(a -> [probability, count, shared])
-  for (const [as, bs] of pairs) {
-    for (const b of bs) {
-      let row = cells.get(b);
-      if (!row) cells.set(b, row = new Map());
-      for (const a of as) { const c = row.get(a); if (c) c[2]++; else row.set(a, [1, 0, 1]); }
-    }
-  }
+  // Every a and b seen together have a cell. Cells are numbered once, and the rounds then work on plain lists of numbers.
+  const rows = new Map(); // b -> Map(a -> cell)
+  const shared = []; // cell -> how many sentences share both
+  const places = pairs.map(([as, bs]) => {
+    const list = new Int32Array(as.length * bs.length);
+    bs.forEach((b, j) => {
+      let row = rows.get(b);
+      if (!row) rows.set(b, row = new Map());
+      as.forEach((a, i) => {
+        let cell = row.get(a);
+        if (cell === undefined) row.set(a, cell = shared.push(0) - 1);
+        shared[cell]++; list[i * bs.length + j] = cell;
+      });
+    });
+    return { list, wide: bs.length };
+  });
+  const chance = new Float64Array(shared.length).fill(1); const count = new Float64Array(shared.length);
+  const groups = [...rows.values()].map((row) => Int32Array.from(row.values()));
   for (let r = 0; r < rounds; r++) {
-    for (const [as, bs] of pairs) {
-      const rows = bs.map((b) => cells.get(b));
-      for (const a of as) {
+    for (const { list, wide } of places) {
+      for (let at = 0; at < list.length; at += wide) {
         let sum = 1e-3;
-        for (const row of rows) sum += row.get(a)[0];
-        for (const row of rows) { const c = row.get(a); c[1] += c[0] / sum; }
+        for (let k = at; k < at + wide; k++) sum += chance[list[k]];
+        for (let k = at; k < at + wide; k++) count[list[k]] += chance[list[k]] / sum;
       }
     }
-    for (const row of cells.values()) {
+    for (const cells of groups) {
       let sum = 0;
-      for (const c of row.values()) sum += c[1];
-      for (const c of row.values()) { c[0] = c[1] / sum; c[1] = 0; }
+      for (const c of cells) sum += count[c];
+      for (const c of cells) { chance[c] = count[c] / sum; count[c] = 0; }
     }
   }
   const links = new Map();
-  for (const [b, row] of cells) {
-    for (const [a, [p, , n]] of row) {
+  for (const [b, row] of rows) {
+    for (const [a, cell] of row) {
+      const p = chance[cell]; const n = shared[cell];
       if (n < 2 || p < floor) continue;
       if (!links.has(a)) links.set(a, []);
       links.get(a).push({ b, p, n });

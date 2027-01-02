@@ -17,7 +17,18 @@ export function sentences(paragraph) {
   return out;
 }
 
-export const fold = (w) => w.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/ß/g, 'ss');
+/** Keeps what was worked out for a word, since a book uses the same words again and again. Longer texts are not kept. */
+function remembered(work) {
+  const known = new Map();
+  return (w) => {
+    if (w.length > 30) return work(w);
+    let out = known.get(w);
+    if (out === undefined) { if (known.size >= 2e5) known.clear(); known.set(w, out = work(w)); }
+    return out;
+  };
+}
+
+export const fold = remembered((w) => w.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/ß/g, 'ss'));
 
 const SPACELESS = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
 /** Words with their place in the text: [{ w, at, cap, first }]. `first` marks the first word of a sentence. */
@@ -42,20 +53,21 @@ export function words(text) {
   return out;
 }
 
-const IRREGULAR = Object.fromEntries('saw seen seeing>see|went gone goes going>go|came coming>come|said saying says>say|told tells telling>tell|took taken taking>take|gave given giving>give|made making>make|got gotten getting>get|knew known knowing>know|thought>think|found>find|felt>feel|left leaving>leave|heard>hear|held>hold|kept>keep|stood>stand|sat sitting>sit|ran running>run|fell fallen>fall|brought>bring|bought>buy|caught>catch|sought>seek|taught>teach|fought>fight|spoke spoken>speak|broke broken>break|woke woken>wake|wrote written writing>write|rode ridden riding>ride|drove driven driving>drive|rose risen rising>rise|began begun beginning>begin|drank drunk>drink|sang sung>sing|swam swum>swim|threw thrown>throw|grew grown>grow|blew blown>blow|flew flown>fly|drew drawn>draw|shook shaken shaking>shake|wore worn>wear|tore torn>tear|bore borne>bear|swore sworn>swear|chose chosen choosing>choose|froze frozen>freeze|stole stolen>steal|lay lain lying laid>lie|slept>sleep|crept>creep|wept>weep|swept>sweep|met meeting>meet|led>lead|read>read|fed>feed|bled>bleed|fled>flee|sent>send|spent>spend|bent>bend|lent>lend|built>build|lost losing>lose|shot>shoot|won winning>win|hung>hang|struck striking>strike|stuck>stick|dug>dig|ate eaten eating>eat|forgot forgotten>forget|hid hidden hiding>hide|bit bitten>bite|paid>pay|sold>sell|meant>mean|dreamt>dream|burnt>burn|learnt>learn|men>man|women>woman|children>child|feet>foot|teeth>tooth|mice>mouse|lives>life|wives>wife|knives>knife|leaves>leaf|eyes>eye|dying died dead death dies>die|better best>good|worse worst>bad|towards>toward|grey>gray|upon>on|till>until'.split('|').flatMap((g) => { const [forms, base] = g.split('>'); return forms.split(' ').map((f) => [f, base]); }));
+// The tables have no prototype, so that "constructor" is a word like any other in them.
+const IRREGULAR = { __proto__: null, ...Object.fromEntries('saw seen seeing>see|went gone goes going>go|came coming>come|said saying says>say|told tells telling>tell|took taken taking>take|gave given giving>give|made making>make|got gotten getting>get|knew known knowing>know|thought>think|found>find|felt>feel|left leaving>leave|heard>hear|held>hold|kept>keep|stood>stand|sat sitting>sit|ran running>run|fell fallen>fall|brought>bring|bought>buy|caught>catch|sought>seek|taught>teach|fought>fight|spoke spoken>speak|broke broken>break|woke woken>wake|wrote written writing>write|rode ridden riding>ride|drove driven driving>drive|rose risen rising>rise|began begun beginning>begin|drank drunk>drink|sang sung>sing|swam swum>swim|threw thrown>throw|grew grown>grow|blew blown>blow|flew flown>fly|drew drawn>draw|shook shaken shaking>shake|wore worn>wear|tore torn>tear|bore borne>bear|swore sworn>swear|chose chosen choosing>choose|froze frozen>freeze|stole stolen>steal|lay lain lying laid>lie|slept>sleep|crept>creep|wept>weep|swept>sweep|met meeting>meet|led>lead|read>read|fed>feed|bled>bleed|fled>flee|sent>send|spent>spend|bent>bend|lent>lend|built>build|lost losing>lose|shot>shoot|won winning>win|hung>hang|struck striking>strike|stuck>stick|dug>dig|ate eaten eating>eat|forgot forgotten>forget|hid hidden hiding>hide|bit bitten>bite|paid>pay|sold>sell|meant>mean|dreamt>dream|burnt>burn|learnt>learn|men>man|women>woman|children>child|feet>foot|teeth>tooth|mice>mouse|lives>life|wives>wife|knives>knife|leaves>leaf|eyes>eye|dying died dead death dies>die|better best>good|worse worst>bad|towards>toward|grey>gray|upon>on|till>until'.split('|').flatMap((g) => { const [forms, base] = g.split('>'); return forms.split(' ').map((f) => [f, base]); })) };
 
 /** A rough root, so that "walked", "walks" and "walking" count as the same word. */
-export function root(word) {
+export const root = remembered((word) => {
   let w = fold(word).replace(/['’]s$/, '');
   if (/^\d/.test(w)) return w.replace(/[^\d]/g, '');
   if (IRREGULAR[w]) return IRREGULAR[w];
   if (w.length > 4) w = w.replace(/(?:ingly|edly|ings?|ied|ies|ed|ly|es|s)$/, '');
   return w.replace(/(.)\1$/, '$1').slice(0, 6).replace(/[eiy]$/, '');
-}
+});
 
-const UNIT = { zero: 0, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
-const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, fourscore: 80 };
-const BIG = { hundred: 100, thousand: 1000, million: 1e6, millions: 1e6, hundreds: 100, thousands: 1000 };
+const UNIT = { __proto__: null, zero: 0, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+const TENS = { __proto__: null, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, fourscore: 80 };
+const BIG = { __proto__: null, hundred: 100, thousand: 1000, million: 1e6, millions: 1e6, hundreds: 100, thousands: 1000 };
 
 /** Numbers in a text, as plain numbers. Word numbers are read in English only; "one" is skipped, being mostly not a count. */
 export function numbers(text, english = true) {
