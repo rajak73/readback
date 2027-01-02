@@ -6,7 +6,7 @@ import { deflateRawSync, crc32 } from 'node:zlib';
 import { openZip, makeZip } from '../src/zip.js';
 import { readBook, fromText, toEpub, toText } from '../src/book.js';
 import { sentences, words, numbers, root } from '../src/words.js';
-import { align, split } from '../src/align.js';
+import { align, split, match, unit, weights } from '../src/align.js';
 import { examine, nameTable, namesIn } from '../src/checks.js';
 import { review, translateBook, withStore } from '../src/run.js';
 import { llmEngine } from '../src/engine-llm.js';
@@ -143,6 +143,31 @@ test('a word that JavaScript also uses is a word like any other', async () => {
   const r = await review(book('The constructor of the bridge had two sons.'), book('El constructor del puente tenía 2 hijos.'), { from: 'en', to: 'es' });
   assert.equal(r.rows.length, 9); assert.equal(typeof root('constructor'), 'string'); assert.deepEqual(numbers('two constructor hats, constructor three'), [2, 3]);
   const word = await readBook(makeZip([['word/document.xml', '<w:p><w:r><w:t>The &constructor; came.</w:t></w:r></w:p>']]), 'a.docx'); assert.deepEqual(word.chapters[0].paras, ['The &constructor; came.']);
+});
+test('the fast comparison gives what comparing word by word gives', () => {
+  const b = book(); const back = readBackOf(); b.fr[0].paras.splice(40, 2); b.fr[0].paras[9].reverse(); b.en[0].paras.splice(20, 1);
+  // Four lines made into one, on each side once, is the widest join there is.
+  const join = (list, at) => list.toSpliced(at, 4, list.slice(at, at + 4).join(' ')); const ratio = 1.1;
+  const A = join(b.en[0].paras.flat(), 20).map((s) => unit(s)); const lines = b.fr[0].paras.flat(); const plain = join(lines, 100); back.set(plain[100], lines.slice(100, 104).map((s) => back.get(s)).join(' '));
+  const has = (units, field, r) => units.some((u) => u[field].has(r)); const linked = (links, r, units) => links?.get(r)?.some((l) => has(units, 'roots', l.b));
+  const share = (units, field, met, weigh) => { const all = units.flatMap((u) => [...u[field]]); const sum = (list) => list.reduce((n, r) => n + weigh(r), 0); return sum(all.filter(met)) / sum(all); };
+  for (const read of [true, false]) {
+    const B = plain.map((s) => unit(s, read ? back.get(s) : undefined)); const know = { wa: weights(A), wb: weights(B), wna: weights(A, 'near'), wnb: weights(B, 'near') };
+    for (const learned of [false, true]) {
+      if (learned) { const { links, backLinks } = align(b.en, b.fr); know.ab = links; know.ba = backLinks; }
+      const beads = match(A, B, know, ratio); const joins = new Set();
+      for (const { a, b: to, like } of beads) {
+        if (!a.length || !to.length) continue;
+        const x = a.map((i) => A[i]); const y = to.map((i) => B[i]); joins.add(`${x.length}-${y.length}`);
+        const near = (units) => (r) => has(units, 'near', r.slice(0, 4));
+        const [there, here] = read ? [share(x, 'roots', (r) => has(y, 'backRoots', r) || linked(know.ab, r, y), know.wa), share(y, 'backRoots', (r) => has(x, 'roots', r), know.wa)]
+          : learned ? [share(x, 'roots', (r) => near(y)(r) || linked(know.ab, r, y), know.wa), share(y, 'roots', (r) => near(x)(r) || linked(know.ba, r, x), know.wb)]
+            : [share(x, 'near', near(y), know.wna), share(y, 'near', near(x), know.wnb)];
+        assert.ok(Math.abs(like - (there + here) / 2) < 1e-6, `${read} ${learned} ${a} ${to}: ${like}, not ${(there + here) / 2}`);
+      }
+      assert.ok(beads.length > 150); if (read || learned) assert.ok(joins.has('4-1') && joins.has('1-4'), [...joins].join(' '));
+    }
+  }
 });
 test('the book itself teaches which words belong together', () => { const b = book(); const { links } = align(b.en, b.fr); assert.equal(links.get(root('garden'))[0].b, root('jardin')); assert.equal(links.get(root('mirror'))[0].b, root('miroir')); });
 test('a sentence left out is found', () => { const { row, kinds } = change(20, 1, null); assert.deepEqual(row.b, []); assert.deepEqual(kinds(row), ['missing']); assert.ok(row.chance > 0.5); });

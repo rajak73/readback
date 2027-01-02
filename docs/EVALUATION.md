@@ -157,7 +157,7 @@ The sentences are short and plain, so negations and opposites do better here tha
 On a MacBook Air M1 with 8 GB, which was also running other programs, so these are upper limits:
 
 - Reading back took 180 ms a line on average, over 18,647 lines.
-- Checking a book once it was read back took 13 to 24 s for *Alice* and 197 s for *Jane Eyre*. Almost all of it goes into matching.
+- Checking a book once it was read back took 13 to 24 s for *Alice* and 197 s for *Jane Eyre* in these runs, two books at a time. The matching has been made faster since, with the same results: alone on the machine it is now about 2 s for the German *Alice* and 7 to 11 s for *Jane Eyre*.
 - Memory use peaked between 897 and 1,476 MB, depending on the book.
 
 ## Not established
