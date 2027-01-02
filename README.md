@@ -30,6 +30,8 @@ node src/cli.js check book.docx translation.epub --provider anthropic --judge
 node src/cli.js translate book.docx --to fr --provider anthropic
 ```
 
+In PowerShell on Windows the first line is `$env:ANTHROPIC_API_KEY = "..."`.
+
 Other services that speak the common `chat/completions` form work with `--provider compatible --url ... --model ...` and `READBACK_API_KEY`. The address must start with `https://`, unless it is on your own computer. The provider bills you, and the text of your book goes to them.
 
 The tool first shows how much text it would send and, for Claude models, about what that costs. It starts only with `--yes`. For *The War of the Worlds*, a novel of 60,000 words, it says about $2 for a check, and about $6 for a translation with its check. What the model uses to think comes on top and cannot be known beforehand. At the end you see what was really used.
@@ -81,7 +83,7 @@ Use it only for a book whose translation rights are yours. A publisher or an ear
 
 ## Work on it
 
-`npm test` runs the tests. Four of them open the page in Chrome, and are left out if there is none. `npm run build` makes the page again. There are no packages to install. After a change to the checks, `node scripts/example.js` makes the example in the page again.
+`npm test` runs the tests. Four of them open the page in Chrome, and are left out if there is none. On Windows `npm test` needs Node 22 or newer. CI runs the tests on Linux and Windows with Node 20, 22 and 24. `npm run build` makes the page again. There are no packages to install. After a change to the checks, `node scripts/example.js` makes the example in the page again.
 
 The page bundles `web/` and the files named at the top of `src/page.js`. After changing any of them, run `npm run build` and commit `dist/readback.html` with your change: CI checks that it matches the code.
 
