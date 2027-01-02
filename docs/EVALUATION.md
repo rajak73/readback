@@ -62,27 +62,27 @@ The kinds the weights were fitted on, in another book:
 
 | Mistake | Published translations | Machine translations | Development books |
 |---|---|---|---|
-| left in English | 110 of 110, 100% | 39 of 40, 98% | 39 of 40, 98% |
+| left in English | 110 of 110, 100% | 39 of 40, 98% | 40 of 40, 100% |
 | paragraph left out | 107 of 110, 97% | 39 of 40, 98% | 39 of 40, 98% |
-| sentence left out | 89 of 110, 81% | 39 of 40, 98% | 37 of 40, 93% |
-| sentence said twice | 89 of 110, 81% | 36 of 40, 90% | 35 of 40, 88% |
-| sentence added | 83 of 110, 75% | 36 of 40, 90% | 34 of 40, 85% |
-| whole sentence wrong | 83 of 110, 75% | 39 of 40, 98% | 34 of 40, 85% |
-| number changed | 75 of 110, 68% | 34 of 40, 85% | 37 of 40, 93% |
-| half a sentence left out | 72 of 110, 65% | 36 of 40, 90% | 32 of 40, 80% |
-| name changed | 60 of 110, 55% | 31 of 40, 78% | 25 of 40, 63% |
-| opposite word | 28 of 110, 25% | 18 of 40, 45% | 13 of 40, 33% |
-| he turned into she | 23 of 110, 21% | 9 of 40, 23% | 13 of 40, 33% |
-| "not" lost | 13 of 110, 12% | 19 of 40, 48% | 12 of 40, 30% |
-| one noun swapped | 5 of 110, 5% | 13 of 40, 33% | 6 of 40, 15% |
+| sentence left out | 89 of 110, 81% | 39 of 40, 98% | 38 of 40, 95% |
+| sentence said twice | 89 of 110, 81% | 36 of 40, 90% | 34 of 40, 85% |
+| sentence added | 83 of 110, 75% | 36 of 40, 90% | 38 of 40, 95% |
+| whole sentence wrong | 83 of 110, 75% | 39 of 40, 98% | 32 of 40, 80% |
+| number changed | 75 of 110, 68% | 34 of 40, 85% | 30 of 40, 75% |
+| half a sentence left out | 72 of 110, 65% | 36 of 40, 90% | 28 of 40, 70% |
+| name changed | 60 of 110, 55% | 31 of 40, 78% | 27 of 40, 68% |
+| opposite word | 28 of 110, 25% | 18 of 40, 45% | 16 of 40, 40% |
+| he turned into she | 23 of 110, 21% | 9 of 40, 23% | 19 of 40, 48% |
+| "not" lost | 13 of 110, 12% | 19 of 40, 48% | 13 of 40, 33% |
+| one noun swapped | 5 of 110, 5% | 13 of 40, 33% | 3 of 40, 8% |
 
 The kinds never used for fitting:
 
 | Mistake | Published translations | Machine translations | Development books |
 |---|---|---|---|
-| two paragraphs in the wrong order | 101 of 110, 92% | 38 of 40, 95% | 39 of 40, 98% |
-| "almost" or "perhaps" lost | 8 of 110, 7% | 2 of 40, 5% | 5 of 40, 13% |
-| wrong measure of time | 8 of 110, 7% | 6 of 40, 15% | 2 of 40, 5% |
+| two paragraphs in the wrong order | 101 of 110, 92% | 38 of 40, 95% | 40 of 40, 100% |
+| "almost" or "perhaps" lost | 8 of 110, 7% | 2 of 40, 5% | 6 of 40, 15% |
+| wrong measure of time | 8 of 110, 7% | 6 of 40, 15% | 3 of 40, 8% |
 | two names exchanged | 7 of 100, 7% | 7 of 40, 18% | 2 of 40, 5% |
 
 Found on published translations: 59% of the first group and 29% of the second. The second number misleads on its own, because it comes almost wholly from paragraphs in the wrong order. Without those it is 23 of 320, or 7%.
@@ -129,9 +129,9 @@ The program matches forwards only. When two chapters change places, one of them 
 
 | Book | Lines | Found | Recall (95% range) | Miss rate | Precision | F1 | False positive rate | Text on the list |
 |---|---|---|---|---|---|---|---|---|
-| *The War of the Worlds*, French | 3,049 | 255 of 425 | 60% (55 to 65) | 40% | 27% | 0.37 | 7.9% | 8% |
+| *The War of the Worlds*, French | 3,043 | 259 of 425 | 61% (56 to 65) | 39% | 26% | 0.36 | 8.0% | 8% |
 | *A Christmas Carol*, German | 1,508 | 149 of 255 | 58% (52 to 64) | 42% | 29% | 0.39 | 6.7% | 11% |
-| **Both** | 4,557 | 404 of 680 | **59%** (56 to 63) | 41% | 28% | 0.38 | 7.5% | 9% |
+| **Both** | 4,551 | 408 of 680 | **60%** (56 to 64) | 40% | 27% | 0.37 | 7.6% | 9% |
 
 They are shown for completeness. Do not quote them as accuracy. On *The War of the Worlds*, the book the weights were fitted on, 70% of the thirteen older kinds are found, against 59% on the held-out books. That gap is why the two are kept apart.
 
@@ -156,7 +156,7 @@ The sentences are short and plain, so negations and opposites do better here tha
 
 On a MacBook Air M1 with 8 GB, which was also running other programs, so these are upper limits:
 
-- Reading back took 186 ms a line on average, over 21,792 lines.
+- Reading back took 180 ms a line on average, over 18,647 lines.
 - Checking a book once it was read back took 13 to 24 s for *Alice* and 197 s for *Jane Eyre*. Almost all of it goes into matching.
 - Memory use peaked between 897 and 1,476 MB, depending on the book.
 
@@ -178,7 +178,7 @@ On a MacBook Air M1 with 8 GB, which was also running other programs, so these a
 - The Firefox models may have been trained on these very books, which are part of well-known public collections of translations. They may read an unpublished novel less well.
 - *Jane Eyre* had been used to measure earlier versions, and its results were seen while bugs were fixed. The weights were not changed after that, but it is less untouched than the other held-out books.
 - *Alice* appears in three published and four machine versions, so the held-out set has three works, not nine.
-- Headings are marked by hand for some books. Without that, the program does not find the chapters of the German *Alice*, because it does not know "Erstes Kapitel" as a heading in a text file.
+- Headings are marked by hand in three texts, the English *Christmas Carol* and both of *Jekyll and Hyde*. In a text file the program does not know "STAVE I", or a title with no number, as the start of a chapter.
 
 ## Books
 
@@ -204,7 +204,7 @@ The texts come from [Project Gutenberg](https://www.gutenberg.org), which gives 
 
 ## Method
 
-1. Both texts are read by the program's own reader. What stands before the first chapter, and chapters of three paragraphs or fewer, such as lists of contents, are left out. For some books `books.json` says how a chapter heading looks.
+1. Both texts are read by the program's own reader. What stands before the first chapter, and chapters of three paragraphs or fewer, such as lists of contents, are left out. For three texts `books.json` says how a chapter heading looks.
 2. The free engine reads the translation back into English.
 3. Mistakes are planted at random places, about 3 for every 100 lines, the same share in every book. No two are in neighbouring paragraphs. Each of the kinds gets the same number, as far as the book has places for it.
 4. `review()` runs on the spoiled book. Its list holds at most 8% of the places in the book, or 20 if that is more.
