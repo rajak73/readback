@@ -128,11 +128,12 @@ function show(title, r) {
   line('other lines that were listed', `${r.counts.alarms} of ${r.counts.clean} = ${percent(m.alarmRate)}`);
   line('share of the text on the list', percent(r.text.listed / r.text.all));
   for (const top of TOPS) { const all = r.hits.map((h) => atTop(h, top)).filter((x) => x !== null); if (all.length) line(`right among the first ${top}`, percent(all.reduce((x, y) => x + y, 0) / all.length)); }
+  for (const [grade, g] of Object.entries(r.grades)) line(`places with a ${grade} sign that hold a mistake`, `${g.right} of ${g.listed}${g.listed ? ` = ${percent(g.right / g.listed)}` : ''}`);
   for (const [kind, k] of Object.entries(r.kinds)) line(`- ${kind}`, `${k.found} of ${k.planted}`);
   for (const [kind, k] of Object.entries(r.harmless)) line(`+ ${kind}`, `${k.listed} of ${k.changed} listed, ${k.listedBefore} before the change`);
   for (const [kind, k] of Object.entries(r.chapters ?? {})) console.log(`  # ${chapterLine(kind, k)}`);
 }
-const pool = (list) => ({ ...list.map(({ counts, kinds, harmless: h, text }) => ({ counts, kinds, harmless: h, text })).reduce(add), hits: list.flatMap((r) => r.hits) });
+const pool = (list) => ({ ...list.map(({ counts, grades, kinds, harmless: h, text }) => ({ counts, grades, kinds, harmless: h, text })).reduce(add), hits: list.flatMap((r) => r.hits) });
 
 async function main() {
   const { values: o, positionals: files } = parseArgs({ allowPositionals: true, options: { 'held-out': { type: 'boolean' }, cases: { type: 'boolean' }, read: { type: 'boolean' }, plain: { type: 'boolean' }, fit: { type: 'boolean' }, only: { type: 'string' }, seeds: { type: 'string', default: '5' }, to: { type: 'string' }, out: { type: 'string' } } });

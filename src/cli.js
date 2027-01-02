@@ -118,7 +118,7 @@ async function main() {
 async function serve() {
   let engine; let active;
   // The engine outlives the first response. Send model downloads to the current check.
-  const say = (step) => active?.({ step });
+  const say = (step) => active?.tell({ step });
   const server = createServer(async (req, res) => {
     const { port } = server.address();
     if (!allowed(req.headers, port)) {
@@ -130,12 +130,14 @@ async function serve() {
     if (req.method !== 'POST' || req.url !== '/check' || !/^application\/json/.test(req.headers['content-type'] ?? '')) { res.writeHead(404).end(); return; }
     res.writeHead(200, { 'content-type': 'application/x-ndjson' });
     const tell = (x) => { if (!res.destroyed) res.write(`${JSON.stringify(x)}\n`); };
-    if (active) { tell({ error: 'Another book is being checked. Wait until it is done.' }); res.end(); return; }
-    active = tell;
-    const stop = new AbortController(); const { signal } = stop;
+    const stop = new AbortController(); const { signal } = stop; let over;
     res.once('close', () => { if (!res.writableEnded) stop.abort(); });
     try {
       const parts = []; let size = 0; for await (const p of req) { size += p.length; if (size > 150e6) throw new Error('These files are too big.'); parts.push(p); }
+      // A cancelled check still finishes the lines it has begun. The next one waits for that.
+      if (active?.signal.aborted) { tell({ step: 'Waiting for the cancelled check to end' }); await active.over; }
+      if (active) throw new Error('Another book is being checked. Wait until it is done.');
+      active = { tell, signal, over: new Promise((done) => { over = done; }) };
       const { source, target, from, to } = JSON.parse(Buffer.concat(parts)); const open = (f) => readBook(new Uint8Array(Buffer.from(f.data, 'base64')), String(f.name));
       for (const l of [from, to]) if (!/^[a-z]{2,3}$/.test(l)) throw new Error('That language is not known.');
       const onProgress = (step, done, all) => tell({ step, done, all });
@@ -149,10 +151,10 @@ async function serve() {
       if (!signal.aborted) {
         tell({ error: e.message });
         // One of its threads may be gone, so the next check starts a new engine.
-        await engine?.close(); engine = undefined;
+        if (over) { await engine?.close(); engine = undefined; }
       }
     }
-    finally { active = undefined; if (!res.destroyed) res.end(); }
+    finally { if (over) { active = undefined; over(); } if (!res.destroyed) res.end(); }
   });
   server.listen(Number(o.port), '127.0.0.1', () => console.log(`Open http://127.0.0.1:${server.address().port} in your browser. Press Ctrl+C here to stop.`));
 }

@@ -11,7 +11,7 @@
 <script type="application/json" id="data">null</script>
 <header>
   <p class="brand">Readback</p>
-  <h1 id="title">What does your translated novel really say?</h1>
+  <h1 id="title" tabindex="-1">What does your translated novel really say?</h1>
   <p id="lead">Give your book and its translation. You get back a list of the lines to check, in your own language, with the most doubtful first.</p>
 </header>
 <main id="start">
@@ -22,17 +22,23 @@
       <label><span>You wrote it in</span><select id="s-from"></select></label>
       <label><span>It was translated into</span><select id="s-to"></select></label>
     </div>
-    <p class="note" id="mode"></p>
-    <div class="row"><button class="main" id="go">Check the translation</button><button type="button" id="example" class="second">Show me an example</button></div>
-    <p id="status" role="status"></p>
+    <h2 id="mode"></h2>
+    <dl id="facts"></dl>
+    <div class="row"><button class="main" id="go">Check the translation</button><button type="button" id="stop" hidden>Cancel</button><button type="button" id="example" class="second">Show me an example</button></div>
+    <p id="status" role="status"></p><progress id="progress" aria-label="Progress of the check" hidden></progress>
   </form>
   <p class="note">Use this only for a book whose translation rights are yours. If a publisher or a translator holds them, ask first.</p>
 </main>
 <main id="report" hidden>
-  <section aria-labelledby="h-sum"><h2 id="h-sum" class="sr">Summary</h2><p id="sum"></p><p class="note" id="limits"></p><p id="exnote" class="note" hidden>This is an example: four chapters of Jane Eyre in the full version, with 26 mistakes put into the French on purpose. <button class="link" id="own">Check your own book</button></p></section>
+  <section aria-labelledby="h-sum"><h2 id="h-sum" class="sr">Summary</h2><p id="sum"></p><p class="note" id="limits"></p><p id="exnote" class="note" hidden>This is an example: four chapters of Jane Eyre in the full version, with 26 mistakes put into the French on purpose. <button class="link" id="own">Check your own book</button></p>
+    <details><summary>How to work with this list</summary>
+      <ol><li>Begin with the strong signs. Mark each line as fine or as one that needs fixing.</li><li>Save the sheet, and give it to a person who reads <span id="tongue"></span>. They answer yes or no, and write a better wording where one is needed. If Excel shows it all in one column, open it with Data, From Text/CSV.</li><li>Load the filled-in sheet here, and put the better wordings into the translation.</li></ol>
+      <p class="note" id="grades"></p></details></section>
   <nav aria-label="Parts of the report"><button data-tab="list" aria-pressed="true">Lines to check</button><button data-tab="names">Names and odd words</button><button data-tab="book">The whole book</button></nav>
   <section id="tab-list" aria-label="Lines to check">
-    <div class="bar"><label>Show <select id="show"><option value="open">not yet checked</option><option value="fix">to fix</option><option value="ok">fine</option><option value="all">all</option></select></label><button id="save">Save a sheet for your native reader</button><span id="count" class="note"></span></div>
+    <div class="bar"><label>Show <select id="show"><option value="open">not yet checked</option><option value="fix">to fix</option><option value="ok">fine</option><option value="all">all</option></select></label><label>Sign of <select id="kind"></select></label><label>In <select id="part"></select></label><span id="count" class="note" role="status"></span></div>
+    <div class="bar"><button id="save">Save a sheet for your native reader</button><label class="button">Load a filled-in sheet<input type="file" id="load" accept=".csv,.txt"></label><button id="keep">Save my review</button></div>
+    <p class="note" id="said" role="status">A sheet opens in Excel, Numbers and LibreOffice. This browser remembers what you mark, but not what you write: save your review to keep it.</p>
     <ol id="cards"></ol><button id="more">Show more</button>
   </section>
   <section id="tab-names" aria-label="Names and odd words" hidden><p class="note">What stands in the translation where your book has each name. More than one form can be right, but check the rare ones.</p><div class="scroll"><table><thead><tr><th scope="col">Name in your book</th><th scope="col">Lines</th><th scope="col">In the translation</th></tr></thead><tbody id="names"></tbody></table></div><div id="odd"><h3>Words to look up</h3><p class="note">These words came through the reading back unchanged. Most are real words, but a made-up one hides here too.</p><p id="unknown"></p></div></section>

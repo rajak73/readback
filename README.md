@@ -34,10 +34,10 @@ Other services that speak the common `chat/completions` form work with `--provid
 
 ## What you get
 
-- **Lines to check:** the most doubtful first, each with your line, what the translation says in your language, and why it is on the list. You mark each one fine or to fix. Everything an AI model reports and every break of your own word list is on it, however long that makes the list. If some lines could not be read back, the report says how many.
-- **A sheet for a native reader:** only the doubtful lines, so a paid reader does not have to read the whole book.
+- **Lines to check:** the most doubtful first, each with your line, what the translation says in your language, and why it is on the list. Each carries a strong, a moderate or a weak sign. You mark it as fine or to fix, and can write a better wording and a comment. Everything an AI model reports and every break of your own word list is on it, however long that makes the list. If some lines could not be read back, the report says how many.
+- **A sheet for a native reader:** only the doubtful lines, so a paid reader does not have to read the whole book. The reader answers in any spreadsheet program, and you load the filled-in sheet back into the report.
 - **Names:** every form each name takes in the translation.
-- **The whole book:** side by side.
+- **The whole book:** side by side. Each line on the list can be seen where it stands.
 - **The translation** as .epub and .txt, when it was made here, and a word list you can edit and use again with `--words`.
 
 ## How well it works
@@ -77,8 +77,8 @@ Use it only for a book whose translation rights are yours. A publisher or an ear
 
 ## Work on it
 
-`npm test` runs the tests. `npm run build` makes the page again. There are no packages to install.
+`npm test` runs the tests. Four of them open the page in Chrome, and are left out if there is none. `npm run build` makes the page again. There are no packages to install. After a change to the checks, `node scripts/example.js` makes the example in the page again.
 
-The page bundles `web/` and the files listed in `CODE` in `src/page.js`. After changing any of them, run `npm run build` and commit `dist/readback.html` with your change: CI checks that it matches the code.
+The page bundles `web/` and the files named at the top of `src/page.js`. After changing any of them, run `npm run build` and commit `dist/readback.html` with your change: CI checks that it matches the code.
 
 The free engine is [Bergamot](https://github.com/browsermt/bergamot-translator) (MPL-2.0) with [Mozilla's translation models](https://github.com/mozilla/translations). Both are downloaded on first use from npm and Mozilla's storage, and are not part of this folder. A public service should host its own copy.

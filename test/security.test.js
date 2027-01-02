@@ -102,13 +102,15 @@ function openReport(data, storage) {
     getElementById: (id) => { if (!ids.has(id)) ids.set(id, new Node()); return ids.get(id); },
   };
   const localStorage = { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)), removeItem: (k) => storage.delete(k) };
-  vm.runInNewContext(page().match(/<script>([\s\S]*?)<\/script>/)[1], { document, localStorage, location: { protocol: 'file:' }, Intl });
-  return { fix: made.filter((n) => n.textContent === 'Needs fixing'), count: () => ids.get('count').textContent };
+  vm.runInNewContext(page().match(/<script>([\s\S]*?)<\/script>/)[1], { document, localStorage, location: { protocol: 'file:' }, Intl, AbortController, addEventListener() {} });
+  return { fix: made.filter((n) => n.textContent === 'Needs fixing'), notes: made.filter((n) => n.oninput), count: () => ids.get('count').textContent };
 }
 test('the browser keeps the marks, and no words of the book', () => {
   const line = (p, a) => ({ c: 0, p, a, b: 'Une ligne.', k: 'A line.', lost: [], extra: [], why: ['Why.'] });
-  const data = { about: { title: 'Secret Title', from: 'en', to: 'fr', lines: 2, words: 9 }, chapters: ['One'], rows: [line(0, 'The butler hid the silver knife.'), line(1, 'Nobody saw him do it.')], list: [{ rows: [0], side: '', sure: true }, { rows: [1], side: '', sure: false }], names: [] };
+  const data = { about: { title: 'Secret Title', from: 'en', to: 'fr', lines: 2, words: 9 }, chapters: ['One'], rows: [line(0, 'The butler hid the silver knife.'), line(1, 'Nobody saw him do it.')], list: [{ rows: [0], side: '', grade: 'strong', kinds: ['name'] }, { rows: [1], side: '', grade: 'weak', kinds: ['meaning'] }], names: [] };
   const storage = new Map(); const first = openReport(data, storage);
+  // A note can quote the book, so it is not kept either.
+  for (const n of first.notes) { n.value = 'The butler again.'; n.oninput(); } assert.equal(first.notes.length, 4);
   first.fix[0].onclick();
   assert.match(first.count(), /^1 of 2 checked, 1 to fix/);
   assert.match(openReport(data, storage).count(), /^1 of 2 checked/);
