@@ -362,4 +362,33 @@ Findings 11 to 14 are fixed. Looking at them showed four more problems, which ar
 
 Not established: no request has been made to a real paid service, as no key was used. The tests use a stand-in on the same computer. How long a real answer takes, and how much a model thinks for a novel, is not known.
 
-Still open from section 3: tracked moves (6), text boxes (7), and UTF-16 files (8).
+### Word, OpenDocument and text files
+
+Findings 6 to 8 are fixed. Trying real files showed seven more problems, which are fixed too.
+
+| Before | Now |
+|---|---|
+| A tracked move was read at its old and its new place (6) | Only at the new one |
+| A text box cut off the rest of its paragraph, and its text was read twice (7). In `.odt` files it cut off the rest too | The paragraph is whole. What is in the box comes after it, once |
+| UTF-16 text was read as noise (8) | It is read, with or without a mark at its start. A file that is no text is refused |
+| The place of a floating picture was read as part of the book, as in "1882747-10460900Lorem ipsum" | Only the text of a Word file is read |
+| The name and description of a picture in `.odt` were read as part of the sentence around it | Left out |
+| A tracked deletion from one paragraph into the next left two pieces, "He went" and "away." | They are joined, as in Word once the change is accepted |
+| A paragraph whose heading style was taken away in a tracked change still began a chapter | It does not |
+| Line breaks between the elements of a Word file put spaces inside words, as in "Cons ectet ur" | No spaces are added |
+| `--words` read only UTF-8. From Excel on Windows, "château" became noise, and every line with it was listed | The same encodings are read as for a book |
+
+**Tried on real files.** 226 Word files and 241 OpenDocument files from the public tests of Pandoc, Apache POI and LibreOffice were read, and every letter and digit was compared with what a separate XML reader finds. Empty files count as right when nothing is found.
+
+| | Files compared | Every letter right before | Now |
+|---|---|---|---|
+| Word | 209 | 187 | 198 |
+| OpenDocument | 239 | 229 | 235 |
+
+No file got worse, and no Word or OpenDocument file has a letter too many now. In the files that are not right, a heading or a number alone has no text after it, and is left out as before. The 18 novels of the evaluation are read exactly as before. So are the numbers in [EVALUATION.md](EVALUATION.md), which come from plain text files.
+
+A document with parts missing is now refused with a message. Before, it was read in part without one.
+
+Not established: no manuscript of a real author with tracked changes was tried. A Word file that stores its text under other names than `w:`, which Word itself does not do, is reported as having no text.
+
+All 14 findings of section 3 are now closed.

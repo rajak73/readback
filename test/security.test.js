@@ -26,9 +26,10 @@ test('tags that are never closed are read in one pass', { timeout: 15000 }, asyn
   const files = [
     epub('<!--'.repeat(n)), epub('<script>'.repeat(n)), epub(`<p>a${'<'.repeat(n)}`), epub('<p>a</p>', '<item '.repeat(n)), epub('<p>a</p>', PAGE + '<dc:title>'.repeat(n)),
     docx('<w:p>x'.repeat(n)), docx('<w:del>'.repeat(n)), docx(`<w:p>${'<w:pPr>'.repeat(n)}</w:p>`), docx(`<w:p>${'<w:instrText '.repeat(n)}</w:p>`),
+    docx('<w:p>x'.repeat(n) + '</w:p>'.repeat(n)), docx('<mc:Fallback>'.repeat(n)), docx('<w:p><w:pPr><w:del /></w:pPr><w:t>a</w:t></w:p>'.repeat(n)),
     odt('<text:p>x'.repeat(n)), odt('<text:note>'.repeat(n)), odt('<text:p '.repeat(n)), [bytes(`a\n${'[Note'.repeat(n)}`), 'a.txt'],
   ];
-  for (const [data, name] of files) await readBook(data, name).catch((e) => assert.match(e.message, /No text was found/));
+  for (const [data, name] of files) await readBook(data, name).catch((e) => assert.match(e.message, /No text was found|is damaged/));
   assert.equal(sentences(`${'.'.repeat(n)}a`).length, 1);
   assert.equal(sentences('A. '.repeat(n)).length, 1);
 });

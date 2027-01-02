@@ -93,7 +93,7 @@ test('a deleted paragraph mark in a Word file takes no kept text with it', async
   const struck = '<w:p><w:r><w:t>Third.</w:t></w:r><w:del w:id="2"><w:r><w:delText> Gone.</w:delText></w:r></w:del></w:p>';
   const xml = `<w:document><w:body>${p('First.', mark)}${p('Second.')}${struck}${p('Fourth.')}</w:body></w:document>`;
   const b = await readBook(makeZip([['word/document.xml', xml]]), 'book.docx');
-  assert.deepEqual(b.chapters[0].paras, ['First.', 'Second.', 'Third.', 'Fourth.']);
+  assert.deepEqual(b.chapters[0].paras, ['First. Second.', 'Third.', 'Fourth.']); // without its end, the first goes on in the second
 });
 test('an OpenDocument file keeps visible paragraphs and skips deletions, notes and comments', async () => {
   const xml = '<office:text><text:tracked-changes><text:deletion><text:p>Deleted</text:p></text:deletion></text:tracked-changes>' +

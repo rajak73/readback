@@ -184,7 +184,7 @@ function makeZip(files) {
 
 return { join, openZip, makeZip };
 })();
-const { fromText, readBook, toText, toEpub } = (() => {
+const { fromText, plain, readBook, toText, toEpub } = (() => {
 // Turns a .txt, .md, .epub or .docx file into chapters and paragraphs, and writes a simple .epub back.
 
 
@@ -215,6 +215,30 @@ function without(text, open, close) {
   let out = ''; let at = 0;
   for (const s of spans(text, open, close)) { out += text.slice(at, s.at); at = s.end; }
   return out + text.slice(at);
+}
+const DAMAGED = 'This document is damaged, so it cannot be read in full. Open it in your word processor, save it under a new name, and try that file.';
+/** The XML without these elements and all they hold, also where one stands inside another. */
+function drop(xml, names) {
+  const tag = new RegExp(`<(/?)(?:${names})(?=[\\s>])[^<>]*(?<!/)>`, 'g'); let out = ''; let at = 0; let depth = 0;
+  for (const m of xml.matchAll(tag)) {
+    if (!m[1] && !depth++) out += xml.slice(at, m.index);
+    if (m[1] && depth && !--depth) at = m.index + m[0].length;
+  }
+  if (depth) throw new Error(DAMAGED);
+  return out + xml.slice(at);
+}
+/** All paragraphs: { name, attrs, inside, depth }. A text box stands inside a paragraph and has paragraphs of its own. They come after the one around them. */
+function paragraphs(xml, names) {
+  const tag = new RegExp(`<(/?)(${names})(?=[\\s>])([^<>]*)(?<!/)>`, 'g'); const all = []; const open = []; let at = 0;
+  for (const m of xml.matchAll(tag)) {
+    if (open.length) open.at(-1).inside += xml.slice(at, m.index);
+    at = m.index + m[0].length;
+    if (m[1]) { open.pop(); continue; }
+    const p = { name: m[2], attrs: m[3], inside: '', depth: open.length };
+    all.push(p); open.push(p);
+  }
+  if (open.length) throw new Error(DAMAGED);
+  return all;
 }
 const untag = (s) => s.replace(/<[^<>]*>/g, '');
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -340,17 +364,28 @@ async function fromEpub(bytes) {
   return { title: tidy(decode(title?.inside ?? '')), chapters: chaptersFrom(blocks) };
 }
 
+/** Only what stands in text elements. Others hold numbers, such as the place of a picture. */
+function wordText(xml) {
+  let text = '';
+  for (const [tag, letters] of xml.matchAll(/<[wm]:t(?=[\s>])[^<>]*(?<!\/)>([^<]*)|<w:(?:tab|br|cr|noBreakHyphen)(?=[\s/>])[^<>]*>/g)) text += letters ?? (tag.startsWith('<w:no') ? '-' : ' ');
+  return decode(text);
+}
+
 async function fromDocx(bytes) {
   const xml = await openZip(bytes).text('word/document.xml');
   if (!xml) throw new Error('This is not a Word document that can be read.');
   const blocks = [];
-  // Text struck out in tracked changes is left out, and text put in is kept. A self-closing <w:del/> holds no text.
-  const kept = without(xml, /<w:del(?=[\s>])[^<>]*(?<!\/)>/g, () => '</w:del>');
-  for (const { inside: p } of spans(kept, /<w:p(?=[\s>])[^<>]*(?<!\/)>/g, () => '</w:p>')) {
-    const bare = without(without(p, /<w:pPr>/g, () => '</w:pPr>'), /<w:instrText\b/g, () => '</w:instrText>');
-    const t = tidy(decode(untag(bare.replace(/<w:(tab|br|cr)\b[^<>]*>/g, ' ').replace(/<w:noBreakHyphen\/>/g, '-'))));
-    if (/[\p{L}\d]/u.test(t)) blocks.push(/<w:pStyle w:val="(Heading|Titre|berschrift|Ttulo|Titolo)\s?[1-3]"/i.test(p) ? { text: t, heading: true } : { text: t });
+  const add = (parts, heading) => { const text = tidy(parts.join(' ')); if (/[\p{L}\d]/u.test(text)) blocks.push(heading ? { text, heading: true } : { text }); };
+  // The book as it is with all tracked changes accepted. Text boxes are stored twice, the second time for old programs.
+  const kept = drop(xml, 'w:del|w:moveFrom|w:pPrChange|mc:Fallback');
+  const begun = []; // paragraphs that lost their end in a tracked change, and so go on in the next one
+  for (const { inside: p, depth } of paragraphs(kept, 'w:p')) {
+    const end = Math.max(0, p.indexOf('</w:pPr>')); const style = p.slice(0, end);
+    const parts = begun[depth] ?? []; parts.push(wordText(p.slice(end)));
+    begun[depth] = /<w:(?:del|moveFrom)\b/.test(style) ? parts : undefined;
+    if (!begun[depth]) add(parts, /<w:pStyle w:val="(Heading|Titre|berschrift|Ttulo|Titolo)\s?[1-3]"/i.test(style));
   }
+  for (const parts of begun) if (parts) add(parts);
   return chaptersFrom(blocks);
 }
 
@@ -358,18 +393,31 @@ async function fromOdt(bytes) {
   const xml = await openZip(bytes).text('content.xml');
   if (!xml) throw new Error('This is not an OpenDocument text file that can be read.');
   const blocks = [];
-  const visible = without(xml, /<(text:tracked-changes|text:note|office:annotation)(?=[\s>])[^<>]*(?<!\/)>/g, (m) => `</${m[1]}>`);
-  for (const { m: [, tag, attrs], inside } of spans(visible, /<text:([hp])((?:\s[^<>]*)?)(?<!\/)>/g, (m) => `</text:${m[1]}>`)) {
+  const visible = drop(xml, 'text:tracked-changes|text:note|office:annotation|svg:title|svg:desc');
+  for (const { name, attrs, inside } of paragraphs(visible, 'text:h|text:p')) {
     const t = tidy(decode(untag(inside.replace(/<text:(?:s|tab|line-break)\b[^<>]*\/>/g, ' '))));
-    if (/[\p{L}\d]/u.test(t)) blocks.push({ text: t, heading: tag === 'h' && /\btext:outline-level=["'][1-3]["']/.test(attrs) });
+    if (/[\p{L}\d]/u.test(t)) blocks.push({ text: t, heading: name === 'text:h' && /\btext:outline-level=["'][1-3]["']/.test(attrs) });
   }
   return chaptersFrom(blocks);
 }
 
 const MOST = 20e6; // letters in one book. The longest novels have about ten million
 
-function plain(bytes) {
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+/** The name of the encoding if this is UTF-16. It has a mark at the start, or else nearly all its zero bytes stand on one side of each pair. */
+function utf16(bytes) {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return 'utf-16le';
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return 'utf-16be';
+  const seen = bytes.subarray(0, 4000); const zeros = [0, 0]; seen.forEach((b, i) => { if (!b) zeros[i % 2]++; });
+  const [few, many] = [...zeros].sort((x, y) => x - y);
+  return many > seen.length / 50 && few < many / 10 ? (zeros[1] === many ? 'utf-16le' : 'utf-16be') : '';
+}
+/** The letters of a text file. Windows and older programs do not always save UTF-8. */
+function plain(bytes, name) {
+  const wide = utf16(bytes); const text = wide && new TextDecoder(wide).decode(bytes);
+  if (text && !text.includes('\0')) return text;
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { /* an old code page, or no text at all */ }
+  if (bytes.includes(0)) throw new Error(`${name} is not a plain text file that can be read. Save it again as plain text in UTF-8.`);
+  return new TextDecoder('windows-1252').decode(bytes);
 }
 
 /** Returns { title, chapters: [{ title, paras, front }] }. */
@@ -379,7 +427,7 @@ async function readBook(bytes, name) {
   if (kind === 'epub') book = await fromEpub(bytes);
   else if (kind === 'docx') book = { chapters: await fromDocx(bytes) };
   else if (kind === 'odt') book = { chapters: await fromOdt(bytes) };
-  else if (['txt', 'md', 'text'].includes(kind)) book = { chapters: fromText(plain(bytes)) };
+  else if (['txt', 'md', 'text'].includes(kind)) book = { chapters: fromText(plain(bytes, name)) };
   else throw new Error(`Give a .docx, .odt, .epub, .txt or .md file. A .${kind} file cannot be read yet.`);
   if (!book.chapters.length) throw new Error(`No text was found in ${name}.`);
   const letters = book.chapters.reduce((n, c) => c.paras.reduce((m, p) => m + p.length, n), 0);
@@ -402,7 +450,7 @@ function toEpub(book, lang, id = `readback-${Date.now()}`) {
   ]);
 }
 
-return { fromText, readBook, toText, toEpub };
+return { fromText, plain, readBook, toText, toEpub };
 })();
 const { sentences, fold, words, root, numbers } = (() => {
 // Splits text into sentences and words, and reads numbers written as words in English.
