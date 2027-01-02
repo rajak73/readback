@@ -37,7 +37,8 @@ test('a list is worked through: filters, marks, notes, the book, and a sheet tha
   const { folder, browser, saved, url } = await setUp(t); const p = await browser.open(url);
   await p.run(click('example')); const all = example.list.length;
   assert.match(await p.run(text('title')), /Jane Eyre, French/); assert.equal(await p.run('document.activeElement.id'), 'title');
-  assert.match(await p.run(text('sum')), /47 places to look at.*18 strong signs, 6 moderate signs, 23 weak signs/); assert.equal(await p.run(text('count')), `0 of ${all} checked, 0 to fix`);
+  const graded = (grade) => example.list.filter((s) => s.grade === grade).length;
+  assert.match(await p.run(text('sum')), new RegExp(`${all} places to look at.*${graded('strong')} strong signs, ${graded('moderate')} moderate signs, ${graded('weak')} weak signs`)); assert.equal(await p.run(text('count')), `0 of ${all} checked, 0 to fix`);
 
   // The signs and the chapters choose what is shown, and "Show more" goes on from there.
   const ofKind = example.list.filter((s) => s.kinds.includes('missing')).length; await p.run(pick('kind', 'missing')); assert.equal(await p.run(`${CARDS}.length`), ofKind); await p.run(pick('kind', ''));

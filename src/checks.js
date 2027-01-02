@@ -1,28 +1,10 @@
 // Looks at each matched line and gathers signs that the translation says something else.
 import { words, root, fold, numbers } from './words.js';
 import { WEIGHTS } from './weights.js';
+import { watch, isNot } from './watch.js';
 
 const set = (s) => new Set(s.split(' '));
 const ORDER = ['missing', 'added', 'repeated', 'untranslated', 'name', 'number', 'term', 'opposite', 'not', 'person', 'question', 'meaning'];
-const NOT = set('not never no none nothing nobody nowhere neither nor cannot without');
-const isNot = (w) => NOT.has(w) || /n['’]t$/.test(w);
-const HE = set('he'); const SHE = set('she'); // "his" and "her" are one word in French, so only the doer is compared
-const OPPOSITES = 'left/right up/down above/below|under|beneath|underneath before/after|behind|afterwards open|opened/closed|shut|close day|daylight/night morning/evening first/last early/late|later high|higher/low|lower long|longer/short|shorter big|large|great|tall|larger|bigger/small|little|smaller young|younger/old|elder|older hot|warm|heat/cold|cool|chill black|dark/white|light|bright north|northern|northward/south|southern|southward east|eastern|eastward/west|western|westward more/less|fewer most/least many/few always/never alive|living|live/dead love|loved/hate|hated friend|friends/enemy|enemies|foe inside|within|indoors/outside|outdoors near|close|nearer/far|distant|farther|further full/empty strong|stronger/weak|weaker|feeble rich/poor good|better/bad|evil|worse happy|joyful|glad/sad|unhappy easy/difficult|hard fast|quick|quickly|rapid|rapidly|swift|swiftly/slow|slowly begin|began|beginning|start|started/end|ended|finish|finished|stop|stopped man|men|gentleman/woman|women|lady boy|boys/girl|girls brother|brothers/sister|sisters father/mother husband/wife son/daughter king/queen uncle/aunt win|won/lose|lost buy|bought/sell|sold remember|remembered/forget|forgot|forgotten true/false|untrue same/different everything|all|everybody|everyone/nothing|none|nobody everywhere/nowhere yes/no laugh|laughed|laughing/cry|cried|weep|wept|crying summer/winter spring/autumn life/death war/peace beautiful|pretty|handsome/ugly thick/thin|slender deep/shallow wide|broad/narrow loud|loudly/quiet|quietly|soft|softly heavy/light accepted|accept/refused|refuse|declined|rejected right/wrong guilty/innocent noon/midnight'.split(' ').map((p) => p.split('/').map((s) => s.split('|')));
-const SIDE = new Map();
-OPPOSITES.forEach(([x, y], i) => { for (const w of x) SIDE.set(w, [...(SIDE.get(w) ?? []), [i, 0]]); for (const w of y) SIDE.set(w, [...(SIDE.get(w) ?? []), [i, 1]]); });
-
-function opposite(a, b) {
-  for (const w of a) {
-    for (const [i, side] of SIDE.get(w) ?? []) {
-      const mine = OPPOSITES[i][side]; const theirs = OPPOSITES[i][1 - side];
-      if (mine.some((x) => b.has(x)) || theirs.some((x) => a.has(x))) continue;
-      const there = theirs.find((x) => b.has(x));
-      if (there) return [w, there];
-    }
-  }
-  return null;
-}
-
 // German gives every noun a capital. Before a common noun there is mostly an article or the like, and before a name hardly ever.
 const BEFORE_NOUN = /^(?:de[rmsn]|die|das|[mdsk]?ein(?:e[rmsn]?)?|ihre?[rmsn]?|unse?re?[rmsn]?|eue?re?[rmsn]?|(?:dies|jen|jed|welch|manch|solch|all|viel|wenig|beid|einig)e[rmsn]?|zu[mr]|[ia]m|vo[mn]|beim|ins|ans|aufs)$/;
 /** Words that are nearly always capitalised, even inside a sentence: people, places, made-up things. from: the language of the texts. */
@@ -95,6 +77,7 @@ export function examine(found, { from: language = 'en', glossary = [] } = {}) {
     return { z: gap / Math.sqrt(spread), worst, missing: missing.filter((m) => m.s > 0.9).sort((p, q) => q.s - p.s).map((m) => m.w), share: list?.length ? misses / list.length : 0, n: list?.length ?? 0 };
   };
 
+  const watched = english ? watch(rows, { names: nameA, weigh: found.weigh }) : new Map();
   let previous = null;
   for (const v of views) {
     const { r } = v; const f = {}; const reasons = [];
@@ -167,11 +150,8 @@ export function examine(found, { from: language = 'en', glossary = [] } = {}) {
         const lowA = new Set(v.a.map((x) => x.w.toLowerCase())); const lowB = new Set(v.back.map((x) => x.w.toLowerCase()));
         const notA = [...lowA].some(isNot); const notB = [...lowB].some(isNot);
         if (notA !== notB) { f[notA ? 'notLost' : 'notNew'] = 1; add('not', notA ? 'Your line says “not” or “never”. The translation may not.' : 'The translation may say “not” where your line does not.'); }
-        const flip = opposite(lowA, lowB);
-        if (flip) { f.opposite = 1; add('opposite', `Your line says “${flip[0]}”. The translation seems to say “${flip[1]}”.`); }
-        const he = (s, k) => [...s].some((w) => k.has(w)); const [ha, sa, hb, sb] = [he(lowA, HE), he(lowA, SHE), he(lowB, HE), he(lowB, SHE)];
-        if ((ha && !sa && sb && !hb) || (sa && !ha && hb && !sb)) { f.person = 1; add('person', ha ? '“He” may have become “she”.' : '“She” may have become “he”.'); }
       }
+      addWatched(watched.get(r) ?? {}, f, reasons);
       const asks = (s) => /[?？]/.test(s);
       if (asks(text(r.a)) !== asks(text(r.b))) { f.question = 1; add('question', asks(text(r.a)) ? 'Your line asks a question. The translation does not.' : 'The translation asks a question. Your line does not.'); }
       if (previous?.b.length && r.b.some((s) => s.length > 12 && previous.b.includes(s)) && !r.a.some((s) => previous.a.includes(s))) { f.repeated = 1; add('repeated', 'The translation repeats the line before.'); }
@@ -191,6 +171,18 @@ export function examine(found, { from: language = 'en', glossary = [] } = {}) {
   return found;
 
   function inShare(r) { return 1 - Math.min(1, found.weigh(r) / 2); }
+}
+
+/** Turns what watch() found in a line into signs. Where a check above has told the same already, it is not told again. */
+function addWatched({ number, exact, opposite: flip, person, turned, free }, f, reasons) {
+  const add = (kind, say) => { if (!reasons.some((x) => x.kind === kind)) reasons.push({ kind, say }); };
+  const other = (x) => (x.as ? `Your line says “${x.word}”. The translation has “${x.as}”, which stands for “${x.rival}” elsewhere in the book.` : `Your line says “${x.word}”. The translation seems to say “${x.rival}”.`);
+  // An hour for a day, or red for green, is as good a sign as a wrong number, and counts as much.
+  for (const [kind, x] of [['number', number?.sure && number], ['opposite', exact]]) if (x) { f.number = 1; add(kind, other(x)); }
+  if (flip) { f.opposite = 1; if (flip.sure) f.oppositeSure = 1; add('opposite', other(flip)); }
+  if (person) { f.person = 1; add('person', person.word === 'he' ? '“He” may have become “she”.' : '“She” may have become “he”.'); }
+  if (turned) { f.name = 1; add('name', `“${turned[0]}” and “${turned[1]}” stand the other way round in the translation.`); }
+  if (free) { f.notFree = 1; const say = `Your line says “not” with “${free}”. The translation may say “${free}” without it.`; const told = reasons.find((x) => x.kind === 'not'); if (told) told.say = say; else add('not', say); }
 }
 
 const figures = (list) => [...new Set(list)].map((n) => n.toLocaleString('en')).join(', ');

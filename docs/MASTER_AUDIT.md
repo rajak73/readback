@@ -423,3 +423,18 @@ The counts on the five published English development books, without the reading 
 **It does not work as well as for books in English.** See [Originals that are not in English](EVALUATION.md#originals-that-are-not-in-english): 25% and 41% of the planted mistakes on two books kept aside, and no more with the reading back than without it.
 
 With this all of step 6 is done.
+
+### Small mistakes
+
+The weights were no longer the limit: most small mistakes that were missed had left no sign. So signs were added, in `src/watch.js`. It learns from the book itself which words of the translation stand for a number, an hour, a colour or a side, and it compares the order of names.
+
+| Before | Now |
+|---|---|
+| A number, an opposite, an hour or a colour was compared only in the reading back, if at all | The translation itself is compared too, so the basic check in the browser finds them. The report names the word: “Your line says “eight”. The translation has “quatre”, which stands for “four” elsewhere in the book.” |
+| Two names that changed places left no sign | They do |
+| A wrong word and the free wording of a translator looked the same | An exchange that comes often in a book gives no sign. In Italian and Spanish, which often leave out "she", this removed almost all false alarms about "he" and "she" |
+| `--fit` could only fit all weights again | `--fit --keep` fits only the signs that have none yet |
+
+On the books kept aside 59% of the planted mistakes are found in published translations, and 52% before. Without the reading back it is 56% and 49%, and in machine translations 81% and 68%. What got worse, and why these numbers flatter the new signs a little, is under [New signs for small mistakes](EVALUATION.md#new-signs-for-small-mistakes). Nothing changed for books that are not in English.
+
+Still mostly missed: a lost "not" in a published translation, "he" turned into "she", a wrong noun, and a lost "almost" or "perhaps". These need a reader, or a model that reads each line.

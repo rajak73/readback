@@ -4,9 +4,9 @@ How well Readback's list finds mistakes, how that was measured, and what is not 
 
 ## In short
 
-- On five published translations in four languages, kept aside for this test, the list held **52% of the planted mistakes**. The list is about 8% of the places in a book.
-- **Text that is missing, added, repeated, moved or left in English is mostly found. Small changes of meaning are mostly missed.** A lost "not", an opposite word, a swapped noun, two names exchanged or a wrong measure of time were each found there in about a quarter of the cases or fewer.
-- Machine translations are easier: 68% were found. Here the engine that reads back belongs to the same family as the one that translated, so expect less with the output of another AI.
+- On five published translations in four languages, kept aside for this test, the list held **59% of the planted mistakes**. The list is about 8% of the places in a book.
+- **Text that is missing, added, repeated, moved or left in English is mostly found. Small changes of meaning are found less often.** A changed number, two names exchanged or a wrong measure of time were found there in about two thirds of the cases, and an opposite word in about one third. A lost "not", he turned into she, a swapped noun or a lost "almost" were mostly missed.
+- Machine translations are easier: 81% were found. Here the engine that reads back belongs to the same family as the one that translated, so expect less with the output of another AI.
 - **Books that are not written in English do worse.** In two of them, kept aside like the others, the list held 25% and 41% of the planted mistakes. See [Originals that are not in English](#originals-that-are-not-in-english).
 - Most places on the list have no planted mistake. Free translations are often listed although nothing is wrong with them: 8 of 16 in the [hand-written cases](#hand-written-cases).
 - **How many real mistakes it finds, and how much time it saves a reader, has not been measured.**
@@ -25,12 +25,12 @@ The two are never added together. A planted mistake is cruder than most real one
 
 | Book | Lines | Found | Recall (95% range) | Miss rate | Precision | F1 | False positive rate | Text on the list |
 |---|---|---|---|---|---|---|---|---|
-| *Jane Eyre*, French, 1854 | 7,716 | 611 of 1,190 | 51% (49 to 54) | 49% | 24% | 0.32 | 6.7% | 8% |
-| *Alice*, French, 1869 | 1,301 | 85 of 170 | 50% (43 to 57) | 50% | 20% | 0.28 | 9.5% | 10% |
-| *Alice*, German, 1869 | 1,112 | 88 of 170 | 52% (44 to 59) | 48% | 22% | 0.31 | 8.0% | 9% |
-| *Alice*, Italian, 1872 | 1,353 | 89 of 160 | 56% (48 to 63) | 44% | 19% | 0.29 | 8.8% | 12% |
-| *Jekyll and Hyde*, Spanish, 1891 | 967 | 100 of 170 | 59% (51 to 66) | 41% | 30% | 0.40 | 6.8% | 8% |
-| **All five** | 12,449 | 973 of 1,860 | **52%** (50 to 55) | 48% | 23% | 0.32 | 7.4% | 9% |
+| *Jane Eyre*, French, 1854 | 7,715 | 687 of 1,190 | 58% (55 to 61) | 42% | 26% | 0.36 | 6.5% | 9% |
+| *Alice*, French, 1869 | 1,301 | 99 of 170 | 58% (51 to 65) | 42% | 22% | 0.32 | 9.3% | 10% |
+| *Alice*, German, 1869 | 1,112 | 97 of 170 | 57% (50 to 64) | 43% | 24% | 0.34 | 7.8% | 10% |
+| *Alice*, Italian, 1872 | 1,353 | 104 of 160 | 65% (57 to 72) | 35% | 23% | 0.34 | 8.5% | 9% |
+| *Jekyll and Hyde*, Spanish, 1891 | 967 | 114 of 170 | 67% (60 to 74) | 33% | 34% | 0.45 | 6.5% | 9% |
+| **All five** | 12,448 | 1,101 of 1,860 | **59%** (57 to 61) | 41% | 26% | 0.36 | 7.1% | 9% |
 
 Each book was spoiled five times, and the counts are added up. "Lines" are those of the book itself. *Jane Eyre* weighs most in the last row, having the most lines.
 
@@ -40,22 +40,22 @@ The free engine translated *Alice* into each language, and then read its own tra
 
 | Book | Lines | Found | Recall (95% range) | Miss rate | Precision | F1 | False positive rate | Text on the list |
 |---|---|---|---|---|---|---|---|---|
-| *Alice*, machine French | 1,395 | 127 of 170 | 75% (68 to 81) | 25% | 26% | 0.39 | 6.1% | 13% |
-| *Alice*, machine German | 1,310 | 121 of 170 | 71% (64 to 77) | 29% | 28% | 0.40 | 6.0% | 14% |
-| *Alice*, machine Italian | 1,395 | 103 of 170 | 61% (53 to 68) | 39% | 21% | 0.31 | 6.5% | 13% |
-| *Alice*, machine Spanish | 1,396 | 111 of 170 | 65% (58 to 72) | 35% | 24% | 0.35 | 6.3% | 14% |
-| **All four** | 5,496 | 462 of 680 | **68%** (64 to 71) | 32% | 25% | 0.36 | 6.2% | 14% |
+| *Alice*, machine French | 1,395 | 137 of 170 | 81% (74 to 86) | 19% | 28% | 0.42 | 6.0% | 13% |
+| *Alice*, machine German | 1,310 | 138 of 170 | 81% (75 to 86) | 19% | 31% | 0.45 | 5.8% | 14% |
+| *Alice*, machine Italian | 1,395 | 137 of 170 | 81% (74 to 86) | 19% | 28% | 0.41 | 6.0% | 14% |
+| *Alice*, machine Spanish | 1,396 | 137 of 170 | 81% (74 to 86) | 19% | 28% | 0.42 | 5.9% | 14% |
+| **All four** | 5,496 | 549 of 680 | **81%** (78 to 84) | 19% | 29% | 0.42 | 5.9% | 14% |
 
 ### By language
 
 | From English to | Books | Published translations | Machine translations of *Alice* |
 |---|---|---|---|
-| French | *Jane Eyre*, *Alice* | 696 of 1,360, 51% (49 to 54) | 127 of 170, 75% (68 to 81) |
-| German | *Alice* | 88 of 170, 52% (44 to 59) | 121 of 170, 71% (64 to 77) |
-| Italian | *Alice* | 89 of 160, 56% (48 to 63) | 103 of 170, 61% (53 to 68) |
-| Spanish | *Jekyll and Hyde* | 100 of 170, 59% (51 to 66) | 111 of 170, 65% (58 to 72) |
+| French | *Jane Eyre*, *Alice* | 786 of 1,360, 58% (55 to 60) | 137 of 170, 81% (74 to 86) |
+| German | *Alice* | 97 of 170, 57% (50 to 64) | 138 of 170, 81% (75 to 86) |
+| Italian | *Alice* | 104 of 160, 65% (57 to 72) | 137 of 170, 81% (74 to 86) |
+| Spanish | *Jekyll and Hyde* | 114 of 170, 67% (60 to 74) | 137 of 170, 81% (74 to 86) |
 
-On published translations the ranges overlap, so these numbers do not show that one language works better than another. On machine translations of the same book French does better than Italian, but one book is a hint and no proof. All of these are English originals, and no language outside these four was tested.
+On published translations the ranges mostly overlap, and the books are not the same, so these numbers do not show that one language works better than another. On machine translations of the same book all four do equally well. All of these are English originals, and no language outside these four was tested.
 
 ### Originals that are not in English
 
@@ -83,28 +83,28 @@ The kinds the weights were fitted on, in other books:
 |---|---|---|---|
 | left in English | 110 of 110, 100% | 39 of 40, 98% | 144 of 145, 99% |
 | paragraph left out | 107 of 110, 97% | 40 of 40, 100% | 144 of 145, 99% |
-| sentence left out | 91 of 110, 83% | 39 of 40, 98% | 140 of 145, 97% |
-| sentence said twice | 90 of 110, 82% | 37 of 40, 93% | 133 of 145, 92% |
-| sentence added | 85 of 110, 77% | 36 of 40, 90% | 132 of 145, 91% |
-| whole sentence wrong | 80 of 110, 73% | 39 of 40, 98% | 126 of 145, 87% |
-| number changed | 76 of 110, 69% | 37 of 40, 93% | 122 of 145, 84% |
-| half a sentence left out | 74 of 110, 67% | 38 of 40, 95% | 116 of 145, 80% |
-| name changed | 59 of 110, 54% | 30 of 40, 75% | 103 of 145, 71% |
-| opposite word | 30 of 110, 27% | 19 of 40, 48% | 74 of 145, 51% |
-| he turned into she | 23 of 110, 21% | 11 of 40, 28% | 75 of 145, 52% |
-| "not" lost | 15 of 110, 14% | 19 of 40, 48% | 56 of 145, 39% |
-| one noun swapped | 6 of 110, 5% | 20 of 40, 50% | 13 of 145, 9% |
+| sentence said twice | 91 of 110, 83% | 37 of 40, 93% | 133 of 145, 92% |
+| sentence left out | 90 of 110, 82% | 39 of 40, 98% | 140 of 145, 97% |
+| sentence added | 84 of 110, 76% | 39 of 40, 98% | 132 of 145, 91% |
+| whole sentence wrong | 78 of 110, 71% | 39 of 40, 98% | 124 of 145, 86% |
+| number changed | 78 of 110, 71% | 39 of 40, 98% | 121 of 145, 83% |
+| half a sentence left out | 72 of 110, 65% | 40 of 40, 100% | 115 of 145, 79% |
+| name changed | 59 of 110, 54% | 37 of 40, 93% | 100 of 145, 69% |
+| opposite word | 40 of 110, 36% | 28 of 40, 70% | 78 of 145, 54% |
+| he turned into she | 20 of 110, 18% | 12 of 40, 30% | 75 of 145, 52% |
+| "not" lost | 19 of 110, 17% | 30 of 40, 75% | 66 of 145, 46% |
+| one noun swapped | 7 of 110, 6% | 24 of 40, 60% | 12 of 145, 8% |
 
 The kinds never used for fitting:
 
 | Mistake | Published translations | Machine translations | Development books |
 |---|---|---|---|
-| two paragraphs in the wrong order | 101 of 110, 92% | 38 of 40, 95% | 143 of 145, 99% |
-| wrong measure of time | 11 of 110, 10% | 11 of 40, 28% | 23 of 145, 16% |
-| "almost" or "perhaps" lost | 8 of 110, 7% | 2 of 40, 5% | 19 of 145, 13% |
-| two names exchanged | 7 of 100, 7% | 7 of 40, 18% | 12 of 145, 8% |
+| two paragraphs in the wrong order | 102 of 110, 93% | 39 of 40, 98% | 143 of 145, 99% |
+| wrong measure of time | 71 of 110, 65% | 28 of 40, 70% | 86 of 145, 59% |
+| two names exchanged | 64 of 100, 64% | 37 of 40, 93% | 121 of 145, 83% |
+| "almost" or "perhaps" lost | 9 of 110, 8% | 2 of 40, 5% | 19 of 145, 13% |
 
-Found on published translations: 59% of the first group and 30% of the second. The second number misleads on its own, because it comes almost wholly from paragraphs in the wrong order. Without those it is 26 of 320, or 8%.
+Found on published translations: 60% of the first group and 57% of the second. **The second group is not a test of unknown kinds any more.** Signs for two names exchanged and for a wrong measure of time were written on 2 January 2027, see [New signs for small mistakes](#new-signs-for-small-mistakes). Before that it was 59% and 30%. No sign was written for "almost" and "perhaps", and there it is 8%.
 
 ### The top of the list
 
@@ -112,15 +112,15 @@ The share of places that hold a planted mistake, among those listed first. "n/a"
 
 | Book | First 10 | First 25 | First 50 | First 100 |
 |---|---|---|---|---|
-| *Jane Eyre*, French, 1854 | 100% | 88% | 70% | 51% |
-| *Alice*, French, 1869 | 56% | 38% | 28% | 20% |
-| *Alice*, German, 1869 | 44% | 36% | 32% | n/a |
-| *Alice*, Italian, 1872 | 56% | 44% | 30% | 20% |
-| *Jekyll and Hyde*, Spanish, 1891 | 68% | 48% | 42% | n/a |
-| *Alice*, machine French | 98% | 82% | 50% | 29% |
-| *Alice*, machine German | 98% | 72% | 49% | 29% |
-| *Alice*, machine Italian | 66% | 62% | 33% | 23% |
-| *Alice*, machine Spanish | 86% | 62% | 34% | 26% |
+| *Jane Eyre*, French, 1854 | 100% | 78% | 69% | 43% |
+| *Alice*, French, 1869 | 62% | 39% | 29% | 23% |
+| *Alice*, German, 1869 | 44% | 38% | 35% | n/a |
+| *Alice*, Italian, 1872 | 52% | 42% | 37% | 24% |
+| *Jekyll and Hyde*, Spanish, 1891 | 68% | 46% | 44% | n/a |
+| *Alice*, machine French | 98% | 84% | 57% | 31% |
+| *Alice*, machine German | 98% | 74% | 56% | 32% |
+| *Alice*, machine Italian | 98% | 89% | 56% | 30% |
+| *Alice*, machine Spanish | 94% | 78% | 58% | 31% |
 
 ### How strong the sign is
 
@@ -128,22 +128,22 @@ The report gives each place on its list a strong, a moderate or a weak sign. A s
 
 | Sign | Published translations | Machine translations | Published translations, not read back | Development books |
 |---|---|---|---|---|
-| Strong | 939 of 2,629, 36% | 415 of 903, 46% | 829 of 1,903, 44% | 1,338 of 2,539, 53% |
-| Moderate | 196 of 2,246, 9% | 68 of 601, 11% | 222 of 2,037, 11% | 348 of 1,783, 20% |
-| Weak | 4 of 56, 7% | 60 of 694, 9% | 60 of 994, 6% | 190 of 2,125, 9% |
+| Strong | 1,036 of 2,995, 35% | 448 of 542, 83% | 891 of 2,227, 40% | 1,476 of 2,812, 52% |
+| Moderate | 222 of 1,786, 12% | 101 of 277, 36% | 329 of 2,300, 14% | 446 of 1,872, 24% |
+| Weak | 13 of 150, 9% | 82 of 1,379, 6% | 23 of 407, 6% | 131 of 1,763, 7% |
 
-**Only the strong sign stands apart.** The limits were chosen on the development books, where a moderate sign held a mistake about twice as often as a weak one. In the held-out translations it is hardly better than a weak one. There the free wording of the old translators fills the list with strong and moderate signs, and few weak ones get on it. The limits were left as they were, since the held-out books are not for choosing them. **The shares say which places to read first. They are not the chance that a line of your book is wrong:** they depend on how many mistakes are planted, and real mistakes are less plain.
+**The strong sign stands apart.** The limits were chosen on the development books. In the published translations a moderate sign held a mistake 12 times in 100 and a weak one 9 times, which is hardly a difference. There the free wording of the old translators fills the list with strong and moderate signs, and few weak ones get on it. In machine translations, which have little free wording, a strong sign is right much more often. The limits were left as they were, since the held-out books are not for choosing them. **The shares say which places to read first. They are not the chance that a line of your book is wrong:** they depend on how many mistakes are planted, and real mistakes are less plain.
 
 ### Changes that are not mistakes
 
-These lines were changed without changing what they say, in the published and the machine translations. Joining sentences, and joining or parting paragraphs, did not put more of them on the list. Making one sentence into two did: it put twice as many there.
+These lines were changed without changing what they say, in the published and the machine translations. Joining sentences, and joining or parting paragraphs, did not put more of them on the list. Making one sentence into two did: 24 against 15.
 
 | Change | Lines changed | Listed after it | Listed before it |
 |---|---|---|---|
-| two sentences joined | 150 | 12 (8%) | 18 (12%) |
-| one sentence made into two | 150 | 29 (19%) | 14 (9%) |
-| two paragraphs joined | 150 | 13 (9%) | 18 (12%) |
-| one paragraph made into two | 150 | 17 (11%) | 21 (14%) |
+| two sentences joined | 150 | 13 (9%) | 17 (11%) |
+| one sentence made into two | 150 | 24 (16%) | 15 (10%) |
+| two paragraphs joined | 150 | 17 (11%) | 22 (15%) |
+| one paragraph made into two | 150 | 21 (14%) | 27 (18%) |
 
 ### Chapters that do not fit
 
@@ -160,24 +160,24 @@ The program matches forwards only. When two chapters change places, one of them 
 
 | Book | Lines | Found | Recall (95% range) | Miss rate | Precision | F1 | False positive rate | Text on the list |
 |---|---|---|---|---|---|---|---|---|
-| *The War of the Worlds*, French | 3,043 | 253 of 425 | 60% (55 to 64) | 40% | 26% | 0.36 | 8.0% | 8% |
-| *A Christmas Carol*, German | 1,508 | 157 of 255 | 62% (55 to 67) | 38% | 31% | 0.41 | 6.6% | 10% |
-| *Treasure Island*, Spanish | 3,423 | 267 of 510 | 52% (48 to 57) | 48% | 23% | 0.32 | 7.2% | 8% |
-| *Dorian Gray*, chapters 1 to 10, German | 3,404 | 356 of 510 | 70% (66 to 74) | 30% | 32% | 0.44 | 5.7% | 11% |
-| *The Call of the Wild*, Italian | 1,562 | 169 of 255 | 66% (60 to 72) | 34% | 33% | 0.44 | 6.0% | 9% |
-| *A Christmas Carol*, machine French | 1,756 | 183 of 255 | 72% (66 to 77) | 28% | 30% | 0.43 | 5.8% | 15% |
-| *The Call of the Wild*, machine Spanish | 1,671 | 190 of 255 | 75% (69 to 79) | 25% | 34% | 0.46 | 5.6% | 11% |
-| **All seven** | 16,367 | 1,575 of 2,465 | **64%** (62 to 66) | 36% | 29% | 0.40 | 6.6% | 10% |
+| *The War of the Worlds*, French | 3,043 | 290 of 425 | 68% (64 to 72) | 32% | 29% | 0.40 | 7.7% | 9% |
+| *A Christmas Carol*, German | 1,508 | 173 of 255 | 68% (62 to 73) | 32% | 34% | 0.45 | 6.4% | 10% |
+| *Treasure Island*, Spanish | 3,423 | 292 of 510 | 57% (53 to 61) | 43% | 25% | 0.35 | 7.0% | 8% |
+| *Dorian Gray*, chapters 1 to 10, German | 3,404 | 399 of 510 | 78% (74 to 82) | 22% | 36% | 0.49 | 5.5% | 11% |
+| *The Call of the Wild*, Italian | 1,562 | 189 of 255 | 74% (68 to 79) | 26% | 36% | 0.49 | 5.8% | 9% |
+| *A Christmas Carol*, machine French | 1,756 | 202 of 255 | 79% (74 to 84) | 21% | 33% | 0.47 | 5.6% | 14% |
+| *The Call of the Wild*, machine Spanish | 1,671 | 208 of 255 | 82% (76 to 86) | 18% | 36% | 0.50 | 5.4% | 11% |
+| **All seven** | 16,367 | 1,753 of 2,465 | **71%** (69 to 73) | 29% | 32% | 0.44 | 6.3% | 10% |
 
-They are shown for completeness. Do not quote them as accuracy. The weights were fitted on these seven books. 73% of the thirteen fitted kinds are found in them, against 59% in the published translations kept aside.
+They are shown for completeness. Do not quote them as accuracy. The weights were fitted on these seven books. 73% of the thirteen fitted kinds are found in them, against 60% in the published translations kept aside.
 
 ## How the weights were chosen
 
-The weights in `src/weights.js` say how much each sign counts, and so in which order places come on the list. Until 2 January 2027 they came from one book, *The War of the Worlds* in two French versions. They were fitted again on the seven development books, in four languages:
+The weights in `src/weights.js` say how much each sign counts, and so in which order places come on the list. This part tells how they were fitted, with the signs there were then. Later on the same day signs were added for small mistakes, and [their part](#new-signs-for-small-mistakes) has the numbers since. Until 2 January 2027 they came from one book, *The War of the Worlds* in two French versions. They were fitted again on the seven development books, in four languages:
 
 - `node scripts/evaluate.js --fit` plants mistakes in the seven books and fits the weights by logistic regression. Only the thirteen older kinds are used. Lines with one of the other four kinds are left out.
 - For a fair comparison each work was measured with weights fitted on the other works only.
-- The command compares with the weights that are in `src/weights.js`. For the "old" columns below, put back that file as it was in commit `f7a5fb7`.
+- The command compares with the weights that are in `src/weights.js`. The numbers below were made with the program as it was in commit `b92d951`. For the "old" columns, put back the weights of commit `f7a5fb7`.
 
 | Seven development books | Read back, old | Read back, new | Not read back, old | Not read back, new |
 |---|---|---|---|---|
@@ -211,7 +211,77 @@ The rule for accepting new weights was written down before they were tried, and 
 
 These runs are all without a paid AI model. With one, the list has a higher bar for what the model has read and found good. A short sentence that is left out scores lower than before, and would have fallen under that bar, although the model never sees a line that has no translation. Such lines are now kept to the lower bar. With a model that finds nothing, 135 of 145 sentences left out of the development books are on the list. It was 134 before, and would have been 126. (Counted with a script that is not in this repository.)
 
-**Better weights will not find many more.** The small mistakes that are missed mostly leave no sign at all. In the seven books, "he" turned into "she" gave a sign in 68 of 145 cases, and all 68 were on the list. Of the 77 without a sign, 7 were. (Counted once with the new weights. The script for it is not in this repository.) More would need new signs, or a model that reads each line.
+**Better weights will not find many more.** The small mistakes that were missed mostly left no sign at all. In the seven books, "he" turned into "she" gave a sign in 68 of 145 cases, and all 68 were on the list. Of the 77 without a sign, 7 were. (Counted once with the new weights. The script for it is not in this repository.) So the next step was to add signs.
+
+## New signs for small mistakes
+
+Since 2 January 2027 `src/watch.js` watches words that turn a sentence around when they are lost or exchanged. It has no dictionary. It learns from the book itself which word of the translation stands for "eight" or "left", so a word has to come several times before it can be watched. The original has to be in English.
+
+| Sign | With the reading back | Without it |
+|---|---|---|
+| A number has turned into another one | there before | new |
+| An hour has turned into a day, red into green, Monday into Friday, a brother into an uncle, and the like | new | new |
+| A word has turned into its opposite | there before. It counts more when the translation itself has the opposite too | new |
+| Two names stand in the other order | new | new |
+| A word has lost its "not" | counts more than before when the word is there and nothing says no | none |
+| "He" has turned into "she" | there before | none |
+
+An exchange that comes often in a book is taken for the way it is worded, and gives no sign. That took away many false alarms. Italian and Spanish often leave out "she", and the reading back then says "he". In the machine translations of *Alice* into these two languages, 95 and 82 lines without a mistake had such a sign before, and 0 and 2 have it now.
+
+### How they were accepted
+
+The rule was written before any result was seen: more mistakes found with and without the reading back, and not more than 3 points lost among the first 10 and the first 25, all on the development books with weights from the other works. The held-out books were run after that, for the numbers only.
+
+- **First way: all weights fitted again. It failed.** Without the reading back more was found, but among the first 10 places 89% were right, against 94% for the old weights measured the same way.
+- **Second way, tried after that on the same books: the old weights stay, and only the new signs get one. It passed, and was kept.** `node scripts/evaluate.js --fit --keep` does this. To repeat it, put back `src/weights.js` as it was in commit `0e4b9e1`. Two more signs were tried on the way and dropped. One for a "not" with nothing for it in the translation was wrong nearly every time, and one for changed nouns too.
+
+| Seven development books | Read back, before | Read back, now | Not read back, before | Not read back, now |
+|---|---|---|---|---|
+| Found | 1,575 of 2,465, 64% | 1,754 of 2,465, 71% | 1,340 of 2,465, 54% | 1,553 of 2,465, 63% |
+| Right among the first 10 | 90% | 91% | 96% | 96% |
+| Right among the first 25 | 73% | 72% | 80% | 78% |
+| Right among the first 50 | 64% | 66% | 63% | 66% |
+| Right among the first 100 | 43% | 46% | 40% | 44% |
+
+"Now" is with the weights of the new signs fitted on the other works. The older weights are the same in all columns.
+
+### On the held-out books
+
+| | Before | Now |
+|---|---|---|
+| Found in published translations | 973 of 1,860, 52% | 1,101 of 1,860, 59% |
+| The same, not read back | 904 of 1,860, 49% | 1,044 of 1,860, 56% |
+| Found in machine translations | 462 of 680, 68% | 549 of 680, 81% |
+| Right among the first 10 | 75% | 79% |
+| Right among the first 25 | 59% | 63% |
+| Right among the first 50 | 41% | 49% |
+| Precision of the whole list | 24% | 27% |
+| Changes that are not mistakes, listed | 71 of 600 | 75 of 600 |
+
+The small kinds in the five published translations:
+
+| Mistake | Read back, before | Read back, now | Not read back, before | Not read back, now |
+|---|---|---|---|---|
+| number changed | 76 of 110 | 78 of 110 | 14 of 110 | 52 of 110 |
+| wrong measure of time | 11 of 110 | 71 of 110 | 4 of 110 | 49 of 110 |
+| two names exchanged | 7 of 100 | 64 of 100 | 12 of 100 | 68 of 100 |
+| opposite word | 30 of 110 | 40 of 110 | 4 of 110 | 32 of 110 |
+| "not" lost | 15 of 110 | 19 of 110 | 5 of 110 | 4 of 110 |
+| he turned into she | 23 of 110 | 20 of 110 | 4 of 110 | 5 of 110 |
+| one noun swapped | 6 of 110 | 7 of 110 | 12 of 110 | 9 of 110 |
+| "almost" or "perhaps" lost | 8 of 110 | 9 of 110 | 8 of 110 | 6 of 110 |
+
+**What got worse:**
+
+- The list has the same length as before, so the small mistakes take places from others. Without the reading back a whole sentence that is wrong was found 82 times in 110, against 88, and a changed name 76 times against 82. With it these losses are 2 and 0.
+- Without the reading back a strong sign held a mistake 40 times in 100, against 44 before, and among the first 10 places 72% were right, against 75%.
+- In *Jane Eyre* 78% of the first 25 places were right, against 88% before, and in the Italian *Alice* 52% of the first 10, against 56%.
+- A check takes longer once the book is read back: 4 to 5 s for a book of 3,400 lines, against 2 to 4 s.
+
+**How far to trust these numbers:**
+
+- **The signs were written by someone who knew which mistakes are planted.** An hour turned into a day is planted, and an hour turned into a day is watched. To see what happens with other words, 118 colours, days of the week, directions and relatives were exchanged in the five published development books. Without the reading back 21 of them got a sign. Most of these words come too seldom in a book to be learned. (The script is not in this repository.)
+- **Real differences were found too, but few.** In the same five translations 17 lines without a planted mistake have a number, a time or a colour exchanged both in the translation and in the reading back. An AI model read them, and no native reader. Five say something else: "green smoke" became "fumée noire", "five or six" became "cuatro ó cinco", "four or five" became "cinco ó seis" in one place and "tres ó cuatro" in another, and "sixty strong" became "cinquanta". Four are feet and miles turned into metres and kilometres. The other eight are right in other words, such as "half-past eleven" and "halb zwölf".
 
 ## Hand-written cases
 
@@ -235,10 +305,10 @@ The sentences are short and plain, so negations and opposites do better here tha
 On a MacBook Air M1 with 8 GB, which was also running other programs, so these are upper limits:
 
 - Reading back took 179 ms a line on average, over 16,606 lines.
-- Checking a book once it was read back took 1 to 4 s for *Alice* and 24 s for *Jane Eyre* in these runs, two books at a time. Alone on the machine *Jane Eyre* takes 7 to 11 s.
+- Checking a book once it was read back took 1 to 3 s for *Alice* and 21 s for *Jane Eyre* in these runs, two books at a time. Alone on the machine *Jane Eyre* took 7 to 11 s before the [new signs](#new-signs-for-small-mistakes). It was not timed alone since.
 - Memory use peaked between 1,084 and 1,476 MB, depending on the book.
 
-How long a person waits, by the length of the book. Measured on 2 January 2027 on the same computer with nothing else heavy running, each time once, with the English text and the French translation of *Jane Eyre* cut to its first 9, 21 and 32 chapters. A page is taken as 300 words.
+How long a person waits, by the length of the book. Measured on 2 January 2027, before the new signs, on the same computer with nothing else heavy running, each time once, with the English text and the French translation of *Jane Eyre* cut to its first 9, 21 and 32 chapters. A page is taken as 300 words.
 
 | | 100 pages | 300 pages | 500 pages |
 |---|---|---|---|
@@ -273,6 +343,7 @@ How long a person waits, by the length of the book. Measured on 2 January 2027 o
 - The old translations hold mistakes of their own. They count as false alarms here.
 - The Firefox models may have been trained on these very books, which are part of well-known public collections of translations. They may read an unpublished novel less well.
 - *Jane Eyre* had been used to measure earlier versions, and its results were seen while bugs were fixed. It is less untouched than the other held-out books.
+- The signs for small mistakes were written knowing which kinds of mistakes are planted, see [How far to trust these numbers](#on-the-held-out-books).
 - The held-out books decided once whether the new weights were kept. No weight was chosen by them, but the numbers after that run are a little less independent than before it.
 - *Alice* appears in three published and four machine versions, so the held-out set has three works, not nine.
 - Headings are marked by hand in three texts, the English *Christmas Carol* and both of *Jekyll and Hyde*. In a text file the program does not know "STAVE I", or a title with no number, as the start of a chapter.
@@ -312,7 +383,7 @@ The texts come from [Project Gutenberg](https://www.gutenberg.org), which gives 
 5. A mistake counts as found when a listed place holds the changed text. For something left out, it counts when a listed place holds the line of the original that lost its translation.
 6. This is done five times for each book, each time with other places.
 
-The mistakes are of two groups. Thirteen kinds are the ones the weights were fitted on, although in other books. Four kinds were written later and never used for fitting: two names exchanged, "almost" or "perhaps" lost, a wrong measure of time, and two paragraphs in the wrong order.
+The mistakes are of two groups. Thirteen kinds are the ones the weights were fitted on, although in other books. Four kinds were written later and never used for fitting: two names exchanged, "almost" or "perhaps" lost, a wrong measure of time, and two paragraphs in the wrong order. Signs for the first and the third were added later still.
 
 ### What the numbers mean
 
@@ -332,6 +403,7 @@ The mistakes are of two groups. Thirteen kinds are the ones the weights were fit
 node scripts/evaluate.js --cases                     # the hand-written cases, offline, under a minute
 node scripts/evaluate.js                             # the development books
 node scripts/evaluate.js --fit                       # fits the weights on the development books, and changes no file
+node scripts/evaluate.js --fit --keep                # the same, but only for signs that have no weight yet
 node scripts/evaluate.js --held-out --out counts.json   # the held-out books
 node scripts/evaluate.js --held-out --only alice-fr  # one of them
 node scripts/evaluate.js book.txt traduction.txt --to fr   # your own pair, from English
@@ -361,7 +433,7 @@ To learn how much time the list saves, time the reader on the listed lines and o
 
 ## Conditions
 
-- Weights: as `--fit` gave them on 2 January 2027. List: 8% of the places (`LIST.share` in `src/run.js`).
+- Weights: as `--fit` gave them on 2 January 2027, and for the signs added after that as `--fit --keep` gave them on the same day. List: 8% of the places (`LIST.share` in `src/run.js`).
 - Engine: Bergamot 0.4.9, with these [Mozilla models](https://github.com/mozilla/translations):
   - de-en: `retrain_hr2_WZOW24i4QJmIib61LeHfwg`
   - en-de: `retrain_hr_fix_names_SCgGhxUPQ2WAECHLRtzrMg`
@@ -386,3 +458,6 @@ Add a line each time. The more often they are used, the less the numbers mean.
 | 2 January 2027 | All held-out books once with the reading back, and the five published translations once without it, to count how often each grade holds a mistake | Nothing. The limits between the grades were fixed before |
 | 2 January 2027 | *Jane Eyre*, cut to three lengths, to measure time and memory only. No mistakes were planted, and only the number of listed places was seen | Nothing |
 | 2 January 2027 | First use of *Die Wahlverwandtschaften* and *Candide*, once with the reading back and once without it, for the numbers on originals that are not in English | Nothing |
+| 2 January 2027 | All held-out books in English, once with the reading back, and the five published translations once without it, for the numbers of the signs for small mistakes. They had been accepted before, on the development books | Nothing in the program |
+| 2 January 2027 | The version before those signs, on the same readings, to compare: the nine books without *Jane Eyre* with the reading back, and the five published ones without it. The signs on lines without a mistake were counted in three machine translations of *Alice*. No line was looked at | Nothing |
+| 2 January 2027 | *Die Wahlverwandtschaften* and *Candide*, to see that nothing changed for books that are not in English. Every count is the same | Nothing |

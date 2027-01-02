@@ -5,6 +5,7 @@
 //   node scripts/evaluate.js --from de                      books whose original is not English. They are never added to the others
 //   node scripts/evaluate.js book.txt translation.txt --to fr   a pair of your own. --from de if it is not from English
 //   node scripts/evaluate.js --fit                          fits the weights on the development books, and tests each book with what the others gave. Changes no file
+//   node scripts/evaluate.js --fit --keep                   the same, but only for signs that have no weight yet
 // --only a,b: some of the books. --seeds 5: how many times each book is spoiled anew. --plain: without the reading back. --out file.json: keep the counts.
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -99,13 +100,13 @@ async function evaluateBook({ id, to, seeds, ...rest }) {
 }
 
 /** Fits the weights on all but one of the works and measures that one with them, for each work in turn. Then fits them on all. */
-async function fitWeights(books, mode, seeds) {
-  const now = { ...WEIGHTS[mode] }; const use = (w) => { for (const k of Object.keys(WEIGHTS[mode])) delete WEIGHTS[mode][k]; Object.assign(WEIGHTS[mode], w); };
+async function fitWeights(books, mode, seeds, keep) {
+  const now = { ...WEIGHTS[mode] }; const fitted = (list) => fit(list.map((x) => x.examples), { keep: keep ? now : {} }); const use = (w) => { for (const k of Object.keys(WEIGHTS[mode])) delete WEIGHTS[mode][k]; Object.assign(WEIGHTS[mode], w); };
   for (const b of books) { note(`${b.id}: signs`); b.examples = []; for (const seed of upTo(seeds)) { const { rows, marks } = await signs(b.book, seed); b.examples.push(...examples(rows, marks)); } }
   const before = []; const after = [];
   for (const b of books) {
     before.push(await spoilAll(b.id, b.book, seeds));
-    use(fit(books.filter((x) => x.work !== b.work).map((x) => x.examples))); after.push(await spoilAll(b.id, b.book, seeds)); use(now);
+    use(fitted(books.filter((x) => x.work !== b.work))); after.push(await spoilAll(b.id, b.book, seeds)); use(now);
     console.log(`${b.id.padEnd(30)} ${ofAll(before.at(-1).counts)}, with weights from the other works ${ofAll(after.at(-1).counts)}`);
   }
   show('With the present weights', pool(before)); show('Each book with weights from the other works', pool(after)); console.log('');
@@ -114,7 +115,7 @@ async function fitWeights(books, mode, seeds) {
     const of = was.flatMap((m, i) => (m.kind in kinds ? [is[i].listed - m.listed] : [])); const more = of.filter((x) => x > 0).length; const fewer = of.filter((x) => x < 0).length;
     console.log(`${name}: ${more} listed that were not, ${fewer} no longer listed, p = ${signTest(more, fewer).toFixed(3)}`);
   }
-  console.log(`\nFitted on all of them, "${mode}":\n${JSON.stringify(fit(books.map((b) => b.examples)), null, 2)}`);
+  console.log(`\nFitted on all of them, "${mode}":\n${JSON.stringify(fitted(books), null, 2)}`);
 }
 
 const sumOf = (kinds, names) => Object.keys(names).map((k) => kinds[k]).filter(Boolean).reduce(add, { planted: 0, found: 0 });
@@ -137,7 +138,7 @@ function show(title, r) {
 const pool = (list) => ({ ...list.map(({ counts, grades, kinds, harmless: h, text }) => ({ counts, grades, kinds, harmless: h, text })).reduce(add), hits: list.flatMap((r) => r.hits) });
 
 async function main() {
-  const { values: o, positionals: files } = parseArgs({ allowPositionals: true, options: { 'held-out': { type: 'boolean' }, cases: { type: 'boolean' }, read: { type: 'boolean' }, plain: { type: 'boolean' }, fit: { type: 'boolean' }, only: { type: 'string' }, seeds: { type: 'string', default: '5' }, to: { type: 'string' }, from: { type: 'string', default: 'en' }, out: { type: 'string' } } });
+  const { values: o, positionals: files } = parseArgs({ allowPositionals: true, options: { 'held-out': { type: 'boolean' }, cases: { type: 'boolean' }, read: { type: 'boolean' }, plain: { type: 'boolean' }, fit: { type: 'boolean' }, keep: { type: 'boolean' }, only: { type: 'string' }, seeds: { type: 'string', default: '5' }, to: { type: 'string' }, from: { type: 'string', default: 'en' }, out: { type: 'string' } } });
   if (o.cases) { if (o.read) await readCases(note); await showCases(await cases()); return; }
   if (files.length && (files.length !== 2 || !o.to)) throw new Error('Give a book, its translation, and the language of the translation, as in: book.txt traduction.txt --to fr');
   const { books } = JSON.parse(await readFile(new URL('../test/fixtures/evaluation/books.json', import.meta.url), 'utf8')); const split = o['held-out'] ? 'held-out' : 'development';
@@ -154,7 +155,7 @@ async function main() {
       results[b.id] = await evaluateBook({ id: b.id, source, target, from: b.from, to: b.to, engine, seeds }); show(`${b.id} (${o.from} to ${b.to}), ${results[b.id].lines} lines, ${seeds} times`, results[b.id]);
     }
   } finally { await translator?.rest(); }
-  if (o.fit) { await fitWeights(ready, engine ? 'read' : 'plain', seeds); return; }
+  if (o.fit) { await fitWeights(ready, engine ? 'read' : 'plain', seeds, o.keep); return; }
   const all = Object.values(results);
   if (all.length > 1) show(`All ${all.length} together`, pool(all));
   const run = { split: files.length ? 'own' : split, readingBack: Boolean(engine), share: LIST.share, node: process.version, cpu: cpus()[0]?.model, peakMemoryMB: Math.round(process.resourceUsage().maxRSS / 1024), engine: engine?.spent };

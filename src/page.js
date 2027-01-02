@@ -7,7 +7,7 @@ const plain = (code, file) => {
   if (leftover) throw new Error(`Unsupported import/export statement left in ${file}: ${leftover[0].trim()}`);
   return output;
 };
-const CODE = ['src/zip.js', 'src/book.js', 'src/words.js', 'src/lexicon.js', 'src/align.js', 'src/weights.js', 'src/checks.js', 'src/run.js'];
+const CODE = ['src/zip.js', 'src/book.js', 'src/words.js', 'src/lexicon.js', 'src/align.js', 'src/weights.js', 'src/watch.js', 'src/checks.js', 'src/run.js'];
 const SHEET = 'src/sheet.js'; // used by the page itself, and not by the worker that compares the books
 
 export function page({ data = null, example = null, served = false } = {}) {

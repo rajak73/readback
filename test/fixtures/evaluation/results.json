@@ -2,71 +2,71 @@
  "about": "The counts behind docs/EVALUATION.md, as scripts/evaluate.js --out wrote them. counts, kinds, harmless and text are sums over five runs. lines and listedClean are of the book before anything was changed. chapters was counted once: see chapters() in scripts/trial.js. withoutReadingBack holds the grades of the published translations when they are not read back. notFromEnglish holds all counts of the books whose original is not English, with and without the reading back. The two development books there are sums over three runs.",
  "withoutReadingBack": {
   "jane-eyre-fr": {
-   "strong": { "listed": 1231, "right": 529 },
-   "moderate": { "listed": 1492, "right": 139 },
-   "weak": { "listed": 349, "right": 21 }
+   "strong": { "listed": 1500, "right": 579 },
+   "moderate": { "listed": 1572, "right": 207 },
+   "weak": { "listed": 0, "right": 0 }
   },
   "alice-fr": {
-   "strong": { "listed": 211, "right": 79 },
-   "moderate": { "listed": 212, "right": 26 },
-   "weak": { "listed": 86, "right": 8 }
+   "strong": { "listed": 231, "right": 83 },
+   "moderate": { "listed": 259, "right": 37 },
+   "weak": { "listed": 19, "right": 1 }
   },
   "alice-de": {
-   "strong": { "listed": 162, "right": 68 },
-   "moderate": { "listed": 126, "right": 20 },
-   "weak": { "listed": 151, "right": 14 }
+   "strong": { "listed": 185, "right": 72 },
+   "moderate": { "listed": 170, "right": 32 },
+   "weak": { "listed": 84, "right": 8 }
   },
   "alice-it": {
-   "strong": { "listed": 155, "right": 72 },
-   "moderate": { "listed": 122, "right": 23 },
-   "weak": { "listed": 252, "right": 11 }
+   "strong": { "listed": 163, "right": 74 },
+   "moderate": { "listed": 172, "right": 29 },
+   "weak": { "listed": 194, "right": 9 }
   },
   "jekyll-es": {
-   "strong": { "listed": 144, "right": 81 },
-   "moderate": { "listed": 85, "right": 14 },
-   "weak": { "listed": 156, "right": 6 }
+   "strong": { "listed": 148, "right": 83 },
+   "moderate": { "listed": 127, "right": 24 },
+   "weak": { "listed": 110, "right": 5 }
   }
  },
  "results": {
   "jane-eyre-fr": {
    "to": "fr",
-   "lines": 7716,
+   "lines": 7715,
    "listedClean": 637,
    "seeds": 5,
-   "counts": { "planted": 1190, "found": 611, "listed": 3076, "right": 726, "clean": 36989, "alarms": 2483 },
+   "counts": { "planted": 1190, "found": 687, "listed": 3076, "right": 801, "clean": 36985, "alarms": 2408 },
    "grades": {
-    "strong": { "listed": 1626, "right": 602 },
-    "moderate": { "listed": 1450, "right": 124 },
+    "strong": { "listed": 2000, "right": 670 },
+    "moderate": { "listed": 1076, "right": 131 },
     "weak": { "listed": 0, "right": 0 }
    },
    "kinds": {
-    "sentence left out": { "planted": 70, "found": 56 },
+    "sentence left out": { "planted": 70, "found": 55 },
     "paragraph left out": { "planted": 70, "found": 69 },
-    "half a sentence left out": { "planted": 70, "found": 44 },
-    "sentence added": { "planted": 70, "found": 53 },
+    "half a sentence left out": { "planted": 70, "found": 41 },
+    "sentence added": { "planted": 70, "found": 51 },
     "sentence said twice": { "planted": 70, "found": 58 },
-    "whole sentence wrong": { "planted": 70, "found": 48 },
+    "whole sentence wrong": { "planted": 70, "found": 46 },
     "left in English": { "planted": 70, "found": 70 },
     "number changed": { "planted": 70, "found": 46 },
     "name changed": { "planted": 70, "found": 39 },
-    "\"not\" lost": { "planted": 70, "found": 9 },
+    "\"not\" lost": { "planted": 70, "found": 12 },
     "he turned into she": { "planted": 70, "found": 14 },
-    "opposite word": { "planted": 70, "found": 17 },
-    "one noun swapped": { "planted": 70, "found": 4 },
-    "two names exchanged": { "planted": 70, "found": 5 },
+    "opposite word": { "planted": 70, "found": 25 },
+    "one noun swapped": { "planted": 70, "found": 2 },
+    "two names exchanged": { "planted": 70, "found": 43 },
     "\"almost\" or \"perhaps\" lost": { "planted": 70, "found": 7 },
-    "wrong measure of time": { "planted": 70, "found": 6 },
+    "wrong measure of time": { "planted": 70, "found": 43 },
     "two paragraphs in the wrong order": { "planted": 70, "found": 66 }
    },
    "harmless": {
-    "two sentences joined": { "changed": 70, "listed": 5, "listedBefore": 9 },
-    "one sentence made into two": { "changed": 70, "listed": 8, "listedBefore": 3 },
-    "two paragraphs joined": { "changed": 70, "listed": 3, "listedBefore": 6 },
-    "one paragraph made into two": { "changed": 70, "listed": 7, "listedBefore": 9 }
+    "two sentences joined": { "changed": 70, "listed": 5, "listedBefore": 8 },
+    "one sentence made into two": { "changed": 70, "listed": 5, "listedBefore": 2 },
+    "two paragraphs joined": { "changed": 70, "listed": 5, "listedBefore": 8 },
+    "one paragraph made into two": { "changed": 70, "listed": 8, "listedBefore": 10 }
    },
-   "text": { "listed": 853142, "all": 10384617 },
+   "text": { "listed": 942255, "all": 10384621 },
    "chapters": {
-    "a preface added": { "lines": 8755, "kept": 8754, "broken": 26, "listed": 26 },
+    "a preface added": { "lines": 8755, "kept": 8755, "broken": 26, "listed": 26 },
     "a chapter left out": { "lines": 8478, "kept": 8464, "broken": 332, "listed": 332 },
     "a chapter made into two": { "lines": 8755, "kept": 8755, "broken": 0, "listed": 0 },
     "two chapters in the wrong order": { "lines": 8755, "kept": 8475, "broken": 280, "listed": 279 }
@@ -77,10 +77,10 @@
    "lines": 1301,
    "listedClean": 138,
    "seeds": 5,
-   "counts": { "planted": 170, "found": 85, "listed": 505, "right": 99, "clean": 6265, "alarms": 598 },
+   "counts": { "planted": 170, "found": 99, "listed": 505, "right": 113, "clean": 6265, "alarms": 584 },
    "grades": {
-    "strong": { "listed": 273, "right": 78 },
-    "moderate": { "listed": 232, "right": 21 },
+    "strong": { "listed": 299, "right": 89 },
+    "moderate": { "listed": 206, "right": 24 },
     "weak": { "listed": 0, "right": 0 }
    },
    "kinds": {
@@ -92,15 +92,15 @@
     "whole sentence wrong": { "planted": 10, "found": 9 },
     "left in English": { "planted": 10, "found": 10 },
     "number changed": { "planted": 10, "found": 6 },
-    "name changed": { "planted": 10, "found": 3 },
+    "name changed": { "planted": 10, "found": 2 },
     "\"not\" lost": { "planted": 10, "found": 1 },
-    "he turned into she": { "planted": 10, "found": 1 },
-    "opposite word": { "planted": 10, "found": 3 },
-    "one noun swapped": { "planted": 10, "found": 1 },
-    "two names exchanged": { "planted": 10, "found": 0 },
+    "he turned into she": { "planted": 10, "found": 2 },
+    "opposite word": { "planted": 10, "found": 5 },
+    "one noun swapped": { "planted": 10, "found": 2 },
+    "two names exchanged": { "planted": 10, "found": 7 },
     "\"almost\" or \"perhaps\" lost": { "planted": 10, "found": 0 },
-    "wrong measure of time": { "planted": 10, "found": 2 },
-    "two paragraphs in the wrong order": { "planted": 10, "found": 9 }
+    "wrong measure of time": { "planted": 10, "found": 5 },
+    "two paragraphs in the wrong order": { "planted": 10, "found": 10 }
    },
    "harmless": {
     "two sentences joined": { "changed": 10, "listed": 1, "listedBefore": 1 },
@@ -108,7 +108,7 @@
     "two paragraphs joined": { "changed": 10, "listed": 1, "listedBefore": 1 },
     "one paragraph made into two": { "changed": 10, "listed": 2, "listedBefore": 3 }
    },
-   "text": { "listed": 137750, "all": 1440575 },
+   "text": { "listed": 146987, "all": 1440575 },
    "chapters": {
     "a preface added": { "lines": 1469, "kept": 1465, "broken": 23, "listed": 23 },
     "a chapter left out": { "lines": 1312, "kept": 1301, "broken": 145, "listed": 145 },
@@ -121,38 +121,38 @@
    "lines": 1112,
    "listedClean": 106,
    "seeds": 5,
-   "counts": { "planted": 170, "found": 88, "listed": 436, "right": 97, "clean": 5345, "alarms": 429 },
+   "counts": { "planted": 170, "found": 97, "listed": 436, "right": 106, "clean": 5345, "alarms": 419 },
    "grades": {
-    "strong": { "listed": 239, "right": 78 },
-    "moderate": { "listed": 191, "right": 18 },
-    "weak": { "listed": 6, "right": 1 }
+    "strong": { "listed": 251, "right": 86 },
+    "moderate": { "listed": 185, "right": 20 },
+    "weak": { "listed": 0, "right": 0 }
    },
    "kinds": {
     "sentence left out": { "planted": 10, "found": 9 },
     "paragraph left out": { "planted": 10, "found": 10 },
     "half a sentence left out": { "planted": 10, "found": 8 },
-    "sentence added": { "planted": 10, "found": 7 },
+    "sentence added": { "planted": 10, "found": 6 },
     "sentence said twice": { "planted": 10, "found": 4 },
-    "whole sentence wrong": { "planted": 10, "found": 9 },
+    "whole sentence wrong": { "planted": 10, "found": 8 },
     "left in English": { "planted": 10, "found": 10 },
     "number changed": { "planted": 10, "found": 9 },
     "name changed": { "planted": 10, "found": 5 },
-    "\"not\" lost": { "planted": 10, "found": 0 },
-    "he turned into she": { "planted": 10, "found": 3 },
-    "opposite word": { "planted": 10, "found": 4 },
+    "\"not\" lost": { "planted": 10, "found": 1 },
+    "he turned into she": { "planted": 10, "found": 2 },
+    "opposite word": { "planted": 10, "found": 2 },
     "one noun swapped": { "planted": 10, "found": 1 },
-    "two names exchanged": { "planted": 10, "found": 0 },
+    "two names exchanged": { "planted": 10, "found": 5 },
     "\"almost\" or \"perhaps\" lost": { "planted": 10, "found": 0 },
-    "wrong measure of time": { "planted": 10, "found": 1 },
+    "wrong measure of time": { "planted": 10, "found": 9 },
     "two paragraphs in the wrong order": { "planted": 10, "found": 8 }
    },
    "harmless": {
-    "two sentences joined": { "changed": 10, "listed": 2, "listedBefore": 1 },
-    "one sentence made into two": { "changed": 10, "listed": 2, "listedBefore": 2 },
+    "two sentences joined": { "changed": 10, "listed": 1, "listedBefore": 0 },
+    "one sentence made into two": { "changed": 10, "listed": 1, "listedBefore": 2 },
     "two paragraphs joined": { "changed": 10, "listed": 1, "listedBefore": 1 },
     "one paragraph made into two": { "changed": 10, "listed": 3, "listedBefore": 3 }
    },
-   "text": { "listed": 135015, "all": 1455819 },
+   "text": { "listed": 138464, "all": 1455819 },
    "chapters": {
     "a preface added": { "lines": 1121, "kept": 1121, "broken": 18, "listed": 18 },
     "a chapter left out": { "lines": 1003, "kept": 1002, "broken": 150, "listed": 150 },
@@ -165,37 +165,37 @@
    "lines": 1353,
    "listedClean": 136,
    "seeds": 5,
-   "counts": { "planted": 160, "found": 89, "listed": 530, "right": 102, "clean": 6565, "alarms": 578 },
+   "counts": { "planted": 160, "found": 104, "listed": 530, "right": 121, "clean": 6565, "alarms": 559 },
    "grades": {
-    "strong": { "listed": 289, "right": 90 },
-    "moderate": { "listed": 241, "right": 12 },
-    "weak": { "listed": 0, "right": 0 }
+    "strong": { "listed": 234, "right": 91 },
+    "moderate": { "listed": 159, "right": 18 },
+    "weak": { "listed": 137, "right": 12 }
    },
    "kinds": {
     "sentence left out": { "planted": 10, "found": 9 },
     "paragraph left out": { "planted": 10, "found": 9 },
-    "half a sentence left out": { "planted": 10, "found": 8 },
-    "sentence added": { "planted": 10, "found": 8 },
-    "sentence said twice": { "planted": 10, "found": 9 },
-    "whole sentence wrong": { "planted": 10, "found": 7 },
+    "half a sentence left out": { "planted": 10, "found": 9 },
+    "sentence added": { "planted": 10, "found": 10 },
+    "sentence said twice": { "planted": 10, "found": 10 },
+    "whole sentence wrong": { "planted": 10, "found": 9 },
     "left in English": { "planted": 10, "found": 10 },
-    "number changed": { "planted": 10, "found": 6 },
-    "name changed": { "planted": 10, "found": 4 },
-    "\"not\" lost": { "planted": 10, "found": 4 },
-    "he turned into she": { "planted": 10, "found": 3 },
-    "opposite word": { "planted": 10, "found": 1 },
-    "one noun swapped": { "planted": 10, "found": 0 },
-    "\"almost\" or \"perhaps\" lost": { "planted": 10, "found": 1 },
-    "wrong measure of time": { "planted": 10, "found": 1 },
+    "number changed": { "planted": 10, "found": 7 },
+    "name changed": { "planted": 10, "found": 5 },
+    "\"not\" lost": { "planted": 10, "found": 3 },
+    "he turned into she": { "planted": 10, "found": 0 },
+    "opposite word": { "planted": 10, "found": 3 },
+    "one noun swapped": { "planted": 10, "found": 2 },
+    "\"almost\" or \"perhaps\" lost": { "planted": 10, "found": 2 },
+    "wrong measure of time": { "planted": 10, "found": 7 },
     "two paragraphs in the wrong order": { "planted": 10, "found": 9 }
    },
    "harmless": {
-    "two sentences joined": { "changed": 10, "listed": 0, "listedBefore": 0 },
-    "one sentence made into two": { "changed": 10, "listed": 3, "listedBefore": 0 },
-    "two paragraphs joined": { "changed": 10, "listed": 3, "listedBefore": 3 },
+    "two sentences joined": { "changed": 10, "listed": 0, "listedBefore": 1 },
+    "one sentence made into two": { "changed": 10, "listed": 2, "listedBefore": 1 },
+    "two paragraphs joined": { "changed": 10, "listed": 3, "listedBefore": 4 },
     "one paragraph made into two": { "changed": 10, "listed": 1, "listedBefore": 1 }
    },
-   "text": { "listed": 164926, "all": 1406841 },
+   "text": { "listed": 131239, "all": 1406841 },
    "chapters": {
     "a preface added": { "lines": 1368, "kept": 1368, "broken": 16, "listed": 16 },
     "a chapter left out": { "lines": 1219, "kept": 1215, "broken": 150, "listed": 150 },
@@ -208,11 +208,11 @@
    "lines": 967,
    "listedClean": 83,
    "seeds": 5,
-   "counts": { "planted": 170, "found": 100, "listed": 384, "right": 115, "clean": 4620, "alarms": 316 },
+   "counts": { "planted": 170, "found": 114, "listed": 384, "right": 130, "clean": 4620, "alarms": 301 },
    "grades": {
-    "strong": { "listed": 202, "right": 91 },
-    "moderate": { "listed": 132, "right": 21 },
-    "weak": { "listed": 50, "right": 3 }
+    "strong": { "listed": 211, "right": 100 },
+    "moderate": { "listed": 160, "right": 29 },
+    "weak": { "listed": 13, "right": 1 }
    },
    "kinds": {
     "sentence left out": { "planted": 10, "found": 9 },
@@ -220,26 +220,26 @@
     "half a sentence left out": { "planted": 10, "found": 9 },
     "sentence added": { "planted": 10, "found": 10 },
     "sentence said twice": { "planted": 10, "found": 9 },
-    "whole sentence wrong": { "planted": 10, "found": 7 },
+    "whole sentence wrong": { "planted": 10, "found": 6 },
     "left in English": { "planted": 10, "found": 10 },
-    "number changed": { "planted": 10, "found": 9 },
+    "number changed": { "planted": 10, "found": 10 },
     "name changed": { "planted": 10, "found": 8 },
-    "\"not\" lost": { "planted": 10, "found": 1 },
+    "\"not\" lost": { "planted": 10, "found": 2 },
     "he turned into she": { "planted": 10, "found": 2 },
     "opposite word": { "planted": 10, "found": 5 },
     "one noun swapped": { "planted": 10, "found": 0 },
-    "two names exchanged": { "planted": 10, "found": 2 },
+    "two names exchanged": { "planted": 10, "found": 9 },
     "\"almost\" or \"perhaps\" lost": { "planted": 10, "found": 0 },
-    "wrong measure of time": { "planted": 10, "found": 1 },
+    "wrong measure of time": { "planted": 10, "found": 7 },
     "two paragraphs in the wrong order": { "planted": 10, "found": 9 }
    },
    "harmless": {
     "two sentences joined": { "changed": 10, "listed": 1, "listedBefore": 1 },
-    "one sentence made into two": { "changed": 10, "listed": 2, "listedBefore": 0 },
+    "one sentence made into two": { "changed": 10, "listed": 1, "listedBefore": 0 },
     "two paragraphs joined": { "changed": 10, "listed": 1, "listedBefore": 2 },
     "one paragraph made into two": { "changed": 10, "listed": 1, "listedBefore": 0 }
    },
-   "text": { "listed": 112619, "all": 1433502 },
+   "text": { "listed": 122588, "all": 1433502 },
    "chapters": {
     "a preface added": { "lines": 993, "kept": 988, "broken": 37, "listed": 37 },
     "a chapter left out": { "lines": 932, "kept": 930, "broken": 62, "listed": 62 },
@@ -252,11 +252,11 @@
    "lines": 1395,
    "listedClean": 112,
    "seeds": 5,
-   "counts": { "planted": 170, "found": 127, "listed": 559, "right": 147, "clean": 6753, "alarms": 412 },
+   "counts": { "planted": 170, "found": 137, "listed": 559, "right": 157, "clean": 6753, "alarms": 402 },
    "grades": {
-    "strong": { "listed": 116, "right": 100 },
-    "moderate": { "listed": 72, "right": 16 },
-    "weak": { "listed": 371, "right": 31 }
+    "strong": { "listed": 131, "right": 111 },
+    "moderate": { "listed": 71, "right": 26 },
+    "weak": { "listed": 357, "right": 20 }
    },
    "kinds": {
     "sentence left out": { "planted": 10, "found": 10 },
@@ -270,20 +270,20 @@
     "name changed": { "planted": 10, "found": 8 },
     "\"not\" lost": { "planted": 10, "found": 9 },
     "he turned into she": { "planted": 10, "found": 6 },
-    "opposite word": { "planted": 10, "found": 7 },
+    "opposite word": { "planted": 10, "found": 8 },
     "one noun swapped": { "planted": 10, "found": 4 },
-    "two names exchanged": { "planted": 10, "found": 3 },
+    "two names exchanged": { "planted": 10, "found": 10 },
     "\"almost\" or \"perhaps\" lost": { "planted": 10, "found": 0 },
-    "wrong measure of time": { "planted": 10, "found": 1 },
+    "wrong measure of time": { "planted": 10, "found": 3 },
     "two paragraphs in the wrong order": { "planted": 10, "found": 10 }
    },
    "harmless": {
-    "two sentences joined": { "changed": 10, "listed": 0, "listedBefore": 0 },
+    "two sentences joined": { "changed": 10, "listed": 0, "listedBefore": 1 },
     "one sentence made into two": { "changed": 10, "listed": 6, "listedBefore": 5 },
     "two paragraphs joined": { "changed": 10, "listed": 1, "listedBefore": 2 },
     "one paragraph made into two": { "changed": 10, "listed": 1, "listedBefore": 2 }
    },
-   "text": { "listed": 195418, "all": 1480033 },
+   "text": { "listed": 192801, "all": 1480033 },
    "chapters": {
     "a preface added": { "lines": 1406, "kept": 1406, "broken": 25, "listed": 25 },
     "a chapter left out": { "lines": 1251, "kept": 1251, "broken": 154, "listed": 154 },
@@ -296,11 +296,11 @@
    "lines": 1310,
    "listedClean": 105,
    "seeds": 5,
-   "counts": { "planted": 170, "found": 121, "listed": 523, "right": 145, "clean": 6304, "alarms": 379 },
+   "counts": { "planted": 170, "found": 138, "listed": 523, "right": 161, "clean": 6304, "alarms": 363 },
    "grades": {
-    "strong": { "listed": 134, "right": 99 },
-    "moderate": { "listed": 66, "right": 17 },
-    "weak": { "listed": 323, "right": 29 }
+    "strong": { "listed": 152, "right": 113 },
+    "moderate": { "listed": 69, "right": 23 },
+    "weak": { "listed": 302, "right": 25 }
    },
    "kinds": {
     "sentence left out": { "planted": 10, "found": 9 },
@@ -312,14 +312,14 @@
     "left in English": { "planted": 10, "found": 10 },
     "number changed": { "planted": 10, "found": 10 },
     "name changed": { "planted": 10, "found": 9 },
-    "\"not\" lost": { "planted": 10, "found": 5 },
+    "\"not\" lost": { "planted": 10, "found": 9 },
     "he turned into she": { "planted": 10, "found": 1 },
     "opposite word": { "planted": 10, "found": 7 },
     "one noun swapped": { "planted": 10, "found": 8 },
-    "two names exchanged": { "planted": 10, "found": 1 },
+    "two names exchanged": { "planted": 10, "found": 10 },
     "\"almost\" or \"perhaps\" lost": { "planted": 10, "found": 0 },
-    "wrong measure of time": { "planted": 10, "found": 8 },
-    "two paragraphs in the wrong order": { "planted": 10, "found": 8 }
+    "wrong measure of time": { "planted": 10, "found": 10 },
+    "two paragraphs in the wrong order": { "planted": 10, "found": 10 }
    },
    "harmless": {
     "two sentences joined": { "changed": 10, "listed": 0, "listedBefore": 2 },
@@ -327,7 +327,7 @@
     "two paragraphs joined": { "changed": 10, "listed": 1, "listedBefore": 1 },
     "one paragraph made into two": { "changed": 10, "listed": 1, "listedBefore": 1 }
    },
-   "text": { "listed": 208350, "all": 1472842 },
+   "text": { "listed": 207870, "all": 1472792 },
    "chapters": {
     "a preface added": { "lines": 1319, "kept": 1319, "broken": 23, "listed": 23 },
     "a chapter left out": { "lines": 1176, "kept": 1176, "broken": 154, "listed": 154 },
@@ -340,38 +340,38 @@
    "lines": 1395,
    "listedClean": 112,
    "seeds": 5,
-   "counts": { "planted": 170, "found": 103, "listed": 558, "right": 118, "clean": 6720, "alarms": 440 },
+   "counts": { "planted": 170, "found": 137, "listed": 558, "right": 154, "clean": 6720, "alarms": 404 },
    "grades": {
-    "strong": { "listed": 332, "right": 102 },
-    "moderate": { "listed": 226, "right": 16 },
-    "weak": { "listed": 0, "right": 0 }
+    "strong": { "listed": 114, "right": 106 },
+    "moderate": { "listed": 70, "right": 28 },
+    "weak": { "listed": 374, "right": 20 }
    },
    "kinds": {
     "sentence left out": { "planted": 10, "found": 10 },
     "paragraph left out": { "planted": 10, "found": 10 },
-    "half a sentence left out": { "planted": 10, "found": 8 },
-    "sentence added": { "planted": 10, "found": 8 },
+    "half a sentence left out": { "planted": 10, "found": 10 },
+    "sentence added": { "planted": 10, "found": 10 },
     "sentence said twice": { "planted": 10, "found": 10 },
     "whole sentence wrong": { "planted": 10, "found": 10 },
     "left in English": { "planted": 10, "found": 10 },
-    "number changed": { "planted": 10, "found": 7 },
-    "name changed": { "planted": 10, "found": 6 },
-    "\"not\" lost": { "planted": 10, "found": 2 },
+    "number changed": { "planted": 10, "found": 9 },
+    "name changed": { "planted": 10, "found": 10 },
+    "\"not\" lost": { "planted": 10, "found": 5 },
     "he turned into she": { "planted": 10, "found": 2 },
-    "opposite word": { "planted": 10, "found": 2 },
+    "opposite word": { "planted": 10, "found": 6 },
     "one noun swapped": { "planted": 10, "found": 7 },
-    "two names exchanged": { "planted": 10, "found": 1 },
-    "\"almost\" or \"perhaps\" lost": { "planted": 10, "found": 0 },
-    "wrong measure of time": { "planted": 10, "found": 0 },
-    "two paragraphs in the wrong order": { "planted": 10, "found": 10 }
+    "two names exchanged": { "planted": 10, "found": 9 },
+    "\"almost\" or \"perhaps\" lost": { "planted": 10, "found": 1 },
+    "wrong measure of time": { "planted": 10, "found": 9 },
+    "two paragraphs in the wrong order": { "planted": 10, "found": 9 }
    },
    "harmless": {
-    "two sentences joined": { "changed": 10, "listed": 0, "listedBefore": 2 },
-    "one sentence made into two": { "changed": 10, "listed": 3, "listedBefore": 2 },
-    "two paragraphs joined": { "changed": 10, "listed": 0, "listedBefore": 0 },
-    "one paragraph made into two": { "changed": 10, "listed": 1, "listedBefore": 1 }
+    "two sentences joined": { "changed": 10, "listed": 2, "listedBefore": 2 },
+    "one sentence made into two": { "changed": 10, "listed": 3, "listedBefore": 3 },
+    "two paragraphs joined": { "changed": 10, "listed": 1, "listedBefore": 1 },
+    "one paragraph made into two": { "changed": 10, "listed": 2, "listedBefore": 4 }
    },
-   "text": { "listed": 184728, "all": 1431159 },
+   "text": { "listed": 194560, "all": 1431159 },
    "chapters": {
     "a preface added": { "lines": 1401, "kept": 1401, "broken": 25, "listed": 25 },
     "a chapter left out": { "lines": 1246, "kept": 1246, "broken": 154, "listed": 154 },
@@ -384,38 +384,38 @@
    "lines": 1396,
    "listedClean": 112,
    "seeds": 5,
-   "counts": { "planted": 170, "found": 111, "listed": 558, "right": 133, "clean": 6736, "alarms": 425 },
+   "counts": { "planted": 170, "found": 137, "listed": 558, "right": 159, "clean": 6736, "alarms": 399 },
    "grades": {
-    "strong": { "listed": 321, "right": 114 },
-    "moderate": { "listed": 237, "right": 19 },
-    "weak": { "listed": 0, "right": 0 }
+    "strong": { "listed": 145, "right": 118 },
+    "moderate": { "listed": 67, "right": 24 },
+    "weak": { "listed": 346, "right": 17 }
    },
    "kinds": {
     "sentence left out": { "planted": 10, "found": 10 },
     "paragraph left out": { "planted": 10, "found": 10 },
     "half a sentence left out": { "planted": 10, "found": 10 },
-    "sentence added": { "planted": 10, "found": 9 },
+    "sentence added": { "planted": 10, "found": 10 },
     "sentence said twice": { "planted": 10, "found": 10 },
     "whole sentence wrong": { "planted": 10, "found": 10 },
     "left in English": { "planted": 10, "found": 10 },
     "number changed": { "planted": 10, "found": 10 },
-    "name changed": { "planted": 10, "found": 7 },
-    "\"not\" lost": { "planted": 10, "found": 3 },
-    "he turned into she": { "planted": 10, "found": 2 },
-    "opposite word": { "planted": 10, "found": 3 },
-    "one noun swapped": { "planted": 10, "found": 1 },
-    "two names exchanged": { "planted": 10, "found": 2 },
-    "\"almost\" or \"perhaps\" lost": { "planted": 10, "found": 2 },
-    "wrong measure of time": { "planted": 10, "found": 2 },
+    "name changed": { "planted": 10, "found": 10 },
+    "\"not\" lost": { "planted": 10, "found": 7 },
+    "he turned into she": { "planted": 10, "found": 3 },
+    "opposite word": { "planted": 10, "found": 7 },
+    "one noun swapped": { "planted": 10, "found": 5 },
+    "two names exchanged": { "planted": 10, "found": 8 },
+    "\"almost\" or \"perhaps\" lost": { "planted": 10, "found": 1 },
+    "wrong measure of time": { "planted": 10, "found": 6 },
     "two paragraphs in the wrong order": { "planted": 10, "found": 10 }
    },
    "harmless": {
-    "two sentences joined": { "changed": 10, "listed": 3, "listedBefore": 2 },
-    "one sentence made into two": { "changed": 10, "listed": 1, "listedBefore": 1 },
-    "two paragraphs joined": { "changed": 10, "listed": 2, "listedBefore": 2 },
-    "one paragraph made into two": { "changed": 10, "listed": 0, "listedBefore": 1 }
+    "two sentences joined": { "changed": 10, "listed": 3, "listedBefore": 1 },
+    "one sentence made into two": { "changed": 10, "listed": 2, "listedBefore": 1 },
+    "two paragraphs joined": { "changed": 10, "listed": 3, "listedBefore": 2 },
+    "one paragraph made into two": { "changed": 10, "listed": 2, "listedBefore": 3 }
    },
-   "text": { "listed": 196234, "all": 1420006 },
+   "text": { "listed": 192297, "all": 1420006 },
    "chapters": {
     "a preface added": { "lines": 1413, "kept": 1413, "broken": 24, "listed": 24 },
     "a chapter left out": { "lines": 1258, "kept": 1258, "broken": 154, "listed": 154 },
@@ -428,11 +428,11 @@
    "lines": 3043,
    "listedClean": 293,
    "seeds": 5,
-   "counts": { "planted": 425, "found": 253, "listed": 1190, "right": 305, "clean": 14516, "alarms": 1166 },
+   "counts": { "planted": 425, "found": 290, "listed": 1190, "right": 341, "clean": 14510, "alarms": 1121 },
    "grades": {
-    "strong": { "listed": 553, "right": 230 },
-    "moderate": { "listed": 372, "right": 53 },
-    "weak": { "listed": 265, "right": 22 }
+    "strong": { "listed": 634, "right": 249 },
+    "moderate": { "listed": 368, "right": 79 },
+    "weak": { "listed": 188, "right": 13 }
    },
    "kinds": {
     "sentence left out": { "planted": 25, "found": 23 },
@@ -444,22 +444,22 @@
     "left in English": { "planted": 25, "found": 25 },
     "number changed": { "planted": 25, "found": 16 },
     "name changed": { "planted": 25, "found": 16 },
-    "\"not\" lost": { "planted": 25, "found": 7 },
+    "\"not\" lost": { "planted": 25, "found": 10 },
     "he turned into she": { "planted": 25, "found": 13 },
-    "opposite word": { "planted": 25, "found": 12 },
+    "opposite word": { "planted": 25, "found": 11 },
     "one noun swapped": { "planted": 25, "found": 0 },
-    "two names exchanged": { "planted": 25, "found": 0 },
+    "two names exchanged": { "planted": 25, "found": 25 },
     "\"almost\" or \"perhaps\" lost": { "planted": 25, "found": 5 },
-    "wrong measure of time": { "planted": 25, "found": 3 },
+    "wrong measure of time": { "planted": 25, "found": 13 },
     "two paragraphs in the wrong order": { "planted": 25, "found": 25 }
    },
    "harmless": {
-    "two sentences joined": { "changed": 25, "listed": 2, "listedBefore": 1 },
+    "two sentences joined": { "changed": 25, "listed": 3, "listedBefore": 1 },
     "one sentence made into two": { "changed": 25, "listed": 2, "listedBefore": 2 },
-    "two paragraphs joined": { "changed": 25, "listed": 7, "listedBefore": 6 },
+    "two paragraphs joined": { "changed": 25, "listed": 8, "listedBefore": 7 },
     "one paragraph made into two": { "changed": 25, "listed": 1, "listedBefore": 1 }
    },
-   "text": { "listed": 299654, "all": 3594438 },
+   "text": { "listed": 309314, "all": 3594432 },
    "chapters": {
     "a preface added": { "lines": 3056, "kept": 3056, "broken": 40, "listed": 40 },
     "a chapter left out": { "lines": 2868, "kept": 2855, "broken": 192, "listed": 192 },
@@ -472,11 +472,11 @@
    "lines": 1508,
    "listedClean": 131,
    "seeds": 5,
-   "counts": { "planted": 255, "found": 157, "listed": 597, "right": 185, "clean": 7169, "alarms": 471 },
+   "counts": { "planted": 255, "found": 173, "listed": 597, "right": 200, "clean": 7169, "alarms": 456 },
    "grades": {
-    "strong": { "listed": 234, "right": 138 },
-    "moderate": { "listed": 227, "right": 39 },
-    "weak": { "listed": 136, "right": 8 }
+    "strong": { "listed": 275, "right": 147 },
+    "moderate": { "listed": 258, "right": 51 },
+    "weak": { "listed": 64, "right": 2 }
    },
    "kinds": {
     "sentence left out": { "planted": 15, "found": 15 },
@@ -484,26 +484,26 @@
     "half a sentence left out": { "planted": 15, "found": 11 },
     "sentence added": { "planted": 15, "found": 15 },
     "sentence said twice": { "planted": 15, "found": 12 },
-    "whole sentence wrong": { "planted": 15, "found": 12 },
+    "whole sentence wrong": { "planted": 15, "found": 10 },
     "left in English": { "planted": 15, "found": 15 },
     "number changed": { "planted": 15, "found": 14 },
-    "name changed": { "planted": 15, "found": 9 },
-    "\"not\" lost": { "planted": 15, "found": 3 },
+    "name changed": { "planted": 15, "found": 8 },
+    "\"not\" lost": { "planted": 15, "found": 7 },
     "he turned into she": { "planted": 15, "found": 6 },
     "opposite word": { "planted": 15, "found": 8 },
-    "one noun swapped": { "planted": 15, "found": 2 },
-    "two names exchanged": { "planted": 15, "found": 2 },
+    "one noun swapped": { "planted": 15, "found": 1 },
+    "two names exchanged": { "planted": 15, "found": 10 },
     "\"almost\" or \"perhaps\" lost": { "planted": 15, "found": 2 },
-    "wrong measure of time": { "planted": 15, "found": 1 },
+    "wrong measure of time": { "planted": 15, "found": 9 },
     "two paragraphs in the wrong order": { "planted": 15, "found": 15 }
    },
    "harmless": {
     "two sentences joined": { "changed": 15, "listed": 1, "listedBefore": 2 },
-    "one sentence made into two": { "changed": 15, "listed": 2, "listedBefore": 2 },
+    "one sentence made into two": { "changed": 15, "listed": 1, "listedBefore": 1 },
     "two paragraphs joined": { "changed": 15, "listed": 2, "listedBefore": 3 },
     "one paragraph made into two": { "changed": 15, "listed": 0, "listedBefore": 1 }
    },
-   "text": { "listed": 165545, "all": 1605613 },
+   "text": { "listed": 161371, "all": 1605613 },
    "chapters": {
     "a preface added": { "lines": 1520, "kept": 1520, "broken": 39, "listed": 39 },
     "a chapter left out": { "lines": 1172, "kept": 1164, "broken": 379, "listed": 379 },
@@ -516,43 +516,43 @@
    "lines": 3423,
    "listedClean": 296,
    "seeds": 5,
-   "counts": { "planted": 510, "found": 267, "listed": 1356, "right": 317, "clean": 16350, "alarms": 1173 },
+   "counts": { "planted": 510, "found": 292, "listed": 1356, "right": 344, "clean": 16350, "alarms": 1142 },
    "grades": {
-    "strong": { "listed": 799, "right": 254 },
-    "moderate": { "listed": 557, "right": 63 },
+    "strong": { "listed": 830, "right": 273 },
+    "moderate": { "listed": 526, "right": 71 },
     "weak": { "listed": 0, "right": 0 }
    },
    "kinds": {
     "sentence left out": { "planted": 30, "found": 29 },
     "paragraph left out": { "planted": 30, "found": 30 },
-    "half a sentence left out": { "planted": 30, "found": 20 },
+    "half a sentence left out": { "planted": 30, "found": 19 },
     "sentence added": { "planted": 30, "found": 20 },
     "sentence said twice": { "planted": 30, "found": 27 },
     "whole sentence wrong": { "planted": 30, "found": 19 },
     "left in English": { "planted": 30, "found": 29 },
     "number changed": { "planted": 30, "found": 22 },
     "name changed": { "planted": 30, "found": 17 },
-    "\"not\" lost": { "planted": 30, "found": 1 },
+    "\"not\" lost": { "planted": 30, "found": 2 },
     "he turned into she": { "planted": 30, "found": 11 },
-    "opposite word": { "planted": 30, "found": 2 },
+    "opposite word": { "planted": 30, "found": 6 },
     "one noun swapped": { "planted": 30, "found": 4 },
-    "two names exchanged": { "planted": 30, "found": 3 },
+    "two names exchanged": { "planted": 30, "found": 16 },
     "\"almost\" or \"perhaps\" lost": { "planted": 30, "found": 1 },
-    "wrong measure of time": { "planted": 30, "found": 3 },
+    "wrong measure of time": { "planted": 30, "found": 11 },
     "two paragraphs in the wrong order": { "planted": 30, "found": 29 }
    },
    "harmless": {
-    "two sentences joined": { "changed": 30, "listed": 4, "listedBefore": 5 },
-    "one sentence made into two": { "changed": 30, "listed": 9, "listedBefore": 2 },
-    "two paragraphs joined": { "changed": 30, "listed": 3, "listedBefore": 3 },
+    "two sentences joined": { "changed": 30, "listed": 5, "listedBefore": 6 },
+    "one sentence made into two": { "changed": 30, "listed": 7, "listedBefore": 1 },
+    "two paragraphs joined": { "changed": 30, "listed": 4, "listedBefore": 4 },
     "one paragraph made into two": { "changed": 30, "listed": 2, "listedBefore": 3 }
    },
-   "text": { "listed": 315347, "all": 4198226 },
+   "text": { "listed": 331674, "all": 4198226 },
    "chapters": {
     "a preface added": { "lines": 3665, "kept": 3663, "broken": 39, "listed": 39 },
     "a chapter left out": { "lines": 3587, "kept": 3582, "broken": 83, "listed": 83 },
     "a chapter made into two": { "lines": 3665, "kept": 3665, "broken": 0, "listed": 0 },
-    "two chapters in the wrong order": { "lines": 3665, "kept": 3502, "broken": 156, "listed": 88 }
+    "two chapters in the wrong order": { "lines": 3665, "kept": 3502, "broken": 156, "listed": 87 }
    }
   },
   "dorian-gray-de": {
@@ -560,11 +560,11 @@
    "lines": 3404,
    "listedClean": 272,
    "seeds": 5,
-   "counts": { "planted": 510, "found": 356, "listed": 1327, "right": 431, "clean": 15708, "alarms": 899 },
+   "counts": { "planted": 510, "found": 399, "listed": 1327, "right": 473, "clean": 15708, "alarms": 857 },
    "grades": {
-    "strong": { "listed": 311, "right": 250 },
-    "moderate": { "listed": 271, "right": 94 },
-    "weak": { "listed": 745, "right": 87 }
+    "strong": { "listed": 388, "right": 291 },
+    "moderate": { "listed": 340, "right": 118 },
+    "weak": { "listed": 599, "right": 64 }
    },
    "kinds": {
     "sentence left out": { "planted": 30, "found": 29 },
@@ -574,24 +574,24 @@
     "sentence said twice": { "planted": 30, "found": 26 },
     "whole sentence wrong": { "planted": 30, "found": 30 },
     "left in English": { "planted": 30, "found": 30 },
-    "number changed": { "planted": 30, "found": 29 },
-    "name changed": { "planted": 30, "found": 19 },
+    "number changed": { "planted": 30, "found": 28 },
+    "name changed": { "planted": 30, "found": 17 },
     "\"not\" lost": { "planted": 30, "found": 19 },
     "he turned into she": { "planted": 30, "found": 18 },
     "opposite word": { "planted": 30, "found": 24 },
     "one noun swapped": { "planted": 30, "found": 2 },
-    "two names exchanged": { "planted": 30, "found": 4 },
+    "two names exchanged": { "planted": 30, "found": 29 },
     "\"almost\" or \"perhaps\" lost": { "planted": 30, "found": 4 },
-    "wrong measure of time": { "planted": 30, "found": 7 },
+    "wrong measure of time": { "planted": 30, "found": 28 },
     "two paragraphs in the wrong order": { "planted": 30, "found": 30 }
    },
    "harmless": {
-    "two sentences joined": { "changed": 30, "listed": 5, "listedBefore": 3 },
+    "two sentences joined": { "changed": 30, "listed": 4, "listedBefore": 3 },
     "one sentence made into two": { "changed": 30, "listed": 4, "listedBefore": 1 },
     "two paragraphs joined": { "changed": 30, "listed": 5, "listedBefore": 5 },
     "one paragraph made into two": { "changed": 30, "listed": 0, "listedBefore": 3 }
    },
-   "text": { "listed": 275528, "all": 2515290 },
+   "text": { "listed": 279796, "all": 2515290 },
    "chapters": {
     "a preface added": { "lines": 3420, "kept": 3420, "broken": 32, "listed": 32 },
     "a chapter left out": { "lines": 3203, "kept": 3203, "broken": 245, "listed": 245 },
@@ -604,11 +604,11 @@
    "lines": 1562,
    "listedClean": 127,
    "seeds": 5,
-   "counts": { "planted": 255, "found": 169, "listed": 616, "right": 203, "clean": 7297, "alarms": 441 },
+   "counts": { "planted": 255, "found": 189, "listed": 616, "right": 224, "clean": 7297, "alarms": 420 },
    "grades": {
-    "strong": { "listed": 273, "right": 152 },
-    "moderate": { "listed": 201, "right": 42 },
-    "weak": { "listed": 142, "right": 9 }
+    "strong": { "listed": 283, "right": 165 },
+    "moderate": { "listed": 218, "right": 52 },
+    "weak": { "listed": 115, "right": 7 }
    },
    "kinds": {
     "sentence left out": { "planted": 15, "found": 15 },
@@ -620,22 +620,22 @@
     "left in English": { "planted": 15, "found": 15 },
     "number changed": { "planted": 15, "found": 12 },
     "name changed": { "planted": 15, "found": 12 },
-    "\"not\" lost": { "planted": 15, "found": 6 },
+    "\"not\" lost": { "planted": 15, "found": 7 },
     "he turned into she": { "planted": 15, "found": 10 },
-    "opposite word": { "planted": 15, "found": 9 },
+    "opposite word": { "planted": 15, "found": 10 },
     "one noun swapped": { "planted": 15, "found": 1 },
-    "two names exchanged": { "planted": 15, "found": 1 },
+    "two names exchanged": { "planted": 15, "found": 13 },
     "\"almost\" or \"perhaps\" lost": { "planted": 15, "found": 1 },
-    "wrong measure of time": { "planted": 15, "found": 1 },
+    "wrong measure of time": { "planted": 15, "found": 7 },
     "two paragraphs in the wrong order": { "planted": 15, "found": 15 }
    },
    "harmless": {
     "two sentences joined": { "changed": 15, "listed": 0, "listedBefore": 1 },
     "one sentence made into two": { "changed": 15, "listed": 2, "listedBefore": 2 },
-    "two paragraphs joined": { "changed": 15, "listed": 5, "listedBefore": 2 },
+    "two paragraphs joined": { "changed": 15, "listed": 4, "listedBefore": 2 },
     "one paragraph made into two": { "changed": 15, "listed": 1, "listedBefore": 1 }
    },
-   "text": { "listed": 162649, "all": 1807203 },
+   "text": { "listed": 166130, "all": 1807203 },
    "chapters": {
     "a preface added": { "lines": 1576, "kept": 1576, "broken": 40, "listed": 40 },
     "a chapter left out": { "lines": 1405, "kept": 1400, "broken": 180, "listed": 180 },
@@ -648,11 +648,11 @@
    "lines": 1756,
    "listedClean": 140,
    "seeds": 5,
-   "counts": { "planted": 255, "found": 183, "listed": 699, "right": 213, "clean": 8378, "alarms": 486 },
+   "counts": { "planted": 255, "found": 202, "listed": 699, "right": 232, "clean": 8378, "alarms": 467 },
    "grades": {
-    "strong": { "listed": 166, "right": 146 },
-    "moderate": { "listed": 98, "right": 35 },
-    "weak": { "listed": 435, "right": 32 }
+    "strong": { "listed": 186, "right": 165 },
+    "moderate": { "listed": 108, "right": 41 },
+    "weak": { "listed": 405, "right": 26 }
    },
    "kinds": {
     "sentence left out": { "planted": 15, "found": 15 },
@@ -664,22 +664,22 @@
     "left in English": { "planted": 15, "found": 15 },
     "number changed": { "planted": 15, "found": 14 },
     "name changed": { "planted": 15, "found": 15 },
-    "\"not\" lost": { "planted": 15, "found": 11 },
+    "\"not\" lost": { "planted": 15, "found": 12 },
     "he turned into she": { "planted": 15, "found": 9 },
-    "opposite word": { "planted": 15, "found": 10 },
+    "opposite word": { "planted": 15, "found": 9 },
     "one noun swapped": { "planted": 15, "found": 2 },
-    "two names exchanged": { "planted": 15, "found": 2 },
+    "two names exchanged": { "planted": 15, "found": 13 },
     "\"almost\" or \"perhaps\" lost": { "planted": 15, "found": 0 },
-    "wrong measure of time": { "planted": 15, "found": 1 },
+    "wrong measure of time": { "planted": 15, "found": 9 },
     "two paragraphs in the wrong order": { "planted": 15, "found": 14 }
    },
    "harmless": {
     "two sentences joined": { "changed": 15, "listed": 1, "listedBefore": 2 },
     "one sentence made into two": { "changed": 15, "listed": 1, "listedBefore": 3 },
-    "two paragraphs joined": { "changed": 15, "listed": 5, "listedBefore": 5 },
+    "two paragraphs joined": { "changed": 15, "listed": 4, "listedBefore": 5 },
     "one paragraph made into two": { "changed": 15, "listed": 0, "listedBefore": 2 }
    },
-   "text": { "listed": 236879, "all": 1624395 },
+   "text": { "listed": 231899, "all": 1624395 },
    "chapters": {
     "a preface added": { "lines": 1774, "kept": 1774, "broken": 31, "listed": 31 },
     "a chapter left out": { "lines": 1386, "kept": 1386, "broken": 385, "listed": 385 },
@@ -692,11 +692,11 @@
    "lines": 1671,
    "listedClean": 134,
    "seeds": 5,
-   "counts": { "planted": 255, "found": 190, "listed": 662, "right": 222, "clean": 7853, "alarms": 440 },
+   "counts": { "planted": 255, "found": 208, "listed": 662, "right": 239, "clean": 7853, "alarms": 423 },
    "grades": {
-    "strong": { "listed": 203, "right": 168 },
-    "moderate": { "listed": 57, "right": 22 },
-    "weak": { "listed": 402, "right": 32 }
+    "strong": { "listed": 216, "right": 186 },
+    "moderate": { "listed": 54, "right": 34 },
+    "weak": { "listed": 392, "right": 19 }
    },
    "kinds": {
     "sentence left out": { "planted": 15, "found": 14 },
@@ -710,11 +710,11 @@
     "name changed": { "planted": 15, "found": 15 },
     "\"not\" lost": { "planted": 15, "found": 9 },
     "he turned into she": { "planted": 15, "found": 8 },
-    "opposite word": { "planted": 15, "found": 9 },
+    "opposite word": { "planted": 15, "found": 10 },
     "one noun swapped": { "planted": 15, "found": 2 },
-    "two names exchanged": { "planted": 15, "found": 0 },
+    "two names exchanged": { "planted": 15, "found": 15 },
     "\"almost\" or \"perhaps\" lost": { "planted": 15, "found": 6 },
-    "wrong measure of time": { "planted": 15, "found": 7 },
+    "wrong measure of time": { "planted": 15, "found": 9 },
     "two paragraphs in the wrong order": { "planted": 15, "found": 15 }
    },
    "harmless": {
@@ -723,7 +723,7 @@
     "two paragraphs joined": { "changed": 15, "listed": 0, "listedBefore": 0 },
     "one paragraph made into two": { "changed": 15, "listed": 1, "listedBefore": 0 }
    },
-   "text": { "listed": 198854, "all": 1773657 },
+   "text": { "listed": 200044, "all": 1773668 },
    "chapters": {
     "a preface added": { "lines": 1677, "kept": 1677, "broken": 60, "listed": 60 },
     "a chapter left out": { "lines": 1497, "kept": 1497, "broken": 180, "listed": 180 },
