@@ -2,7 +2,8 @@
 //   node scripts/evaluate.js                                the development books, which the weights may be fitted on
 //   node scripts/evaluate.js --held-out                     the books kept aside for the numbers that are published
 //   node scripts/evaluate.js --cases                        the hand-written cases. Needs no download. --read has the engine read them again
-//   node scripts/evaluate.js book.txt translation.txt --to fr   a pair of your own
+//   node scripts/evaluate.js --from de                      books whose original is not English. They are never added to the others
+//   node scripts/evaluate.js book.txt translation.txt --to fr   a pair of your own. --from de if it is not from English
 //   node scripts/evaluate.js --fit                          fits the weights on the development books, and tests each book with what the others gave. Changes no file
 // --only a,b: some of the books. --seeds 5: how many times each book is spoiled anew. --plain: without the reading back. --out file.json: keep the counts.
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
@@ -71,13 +72,13 @@ function freeEngine() {
 const upTo = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
 /** A book ready for its runs, with every line read back that any of them will need. */
-async function open({ id, source, target, to, engine, translator = engine, seeds }) {
+async function open({ id, source, target, from = 'en', to, engine, translator = engine, seeds }) {
   const store = await openStore(id);
-  if (!target) ({ book: target } = await translateBook(source, { engine: translator, from: 'en', to, store }));
+  if (!target) ({ book: target } = await translateBook(source, { engine: translator, from, to, store }));
   note(`${id}: reading and matching`);
-  const book = await prepare(source, target, { from: 'en', to, engine, store });
+  const book = await prepare(source, target, { from, to, engine, store });
   // The same key as review() uses, so that it finds every line read.
-  if (engine) { await withStore(upTo(seeds).flatMap((seed) => newLines(book, seed)), store, `${engine.name}|${to}|en`, (part) => engine.translate(part, { from: to, to: 'en' })); await engine.rest(); }
+  if (engine) { await withStore(upTo(seeds).flatMap((seed) => newLines(book, seed)), store, `${engine.name}|${to}|${from}`, (part) => engine.translate(part, { from: to, to: from })); await engine.rest(); }
   return book;
 }
 
@@ -136,12 +137,12 @@ function show(title, r) {
 const pool = (list) => ({ ...list.map(({ counts, grades, kinds, harmless: h, text }) => ({ counts, grades, kinds, harmless: h, text })).reduce(add), hits: list.flatMap((r) => r.hits) });
 
 async function main() {
-  const { values: o, positionals: files } = parseArgs({ allowPositionals: true, options: { 'held-out': { type: 'boolean' }, cases: { type: 'boolean' }, read: { type: 'boolean' }, plain: { type: 'boolean' }, fit: { type: 'boolean' }, only: { type: 'string' }, seeds: { type: 'string', default: '5' }, to: { type: 'string' }, out: { type: 'string' } } });
+  const { values: o, positionals: files } = parseArgs({ allowPositionals: true, options: { 'held-out': { type: 'boolean' }, cases: { type: 'boolean' }, read: { type: 'boolean' }, plain: { type: 'boolean' }, fit: { type: 'boolean' }, only: { type: 'string' }, seeds: { type: 'string', default: '5' }, to: { type: 'string' }, from: { type: 'string', default: 'en' }, out: { type: 'string' } } });
   if (o.cases) { if (o.read) await readCases(note); await showCases(await cases()); return; }
-  if (files.length && (files.length !== 2 || !o.to)) throw new Error('Give an English book, its translation, and the language of the translation, as in: book.txt traduction.txt --to fr');
+  if (files.length && (files.length !== 2 || !o.to)) throw new Error('Give a book, its translation, and the language of the translation, as in: book.txt traduction.txt --to fr');
   const { books } = JSON.parse(await readFile(new URL('../test/fixtures/evaluation/books.json', import.meta.url), 'utf8')); const split = o['held-out'] ? 'held-out' : 'development';
-  const wanted = files.length ? [{ id: 'own', to: o.to, files }] : books.filter((b) => b.split === split && (!o.only || o.only.split(',').includes(b.id)));
-  if (!wanted.length) throw new Error(`There is no such book among the ${split} ones.`);
+  const wanted = files.length ? [{ id: 'own', from: o.from, to: o.to, files }] : books.filter((b) => b.split === split && (b.from ?? 'en') === o.from && (!o.only || o.only.split(',').includes(b.id)));
+  if (!wanted.length) throw new Error(`There is no such book among the ${split} ones from "${o.from}".`);
   if (o.fit && (split !== 'development' || files.length)) throw new Error('The weights are fitted on the development books only.');
   // The fit without readings needs every development book, those the engine translated too.
   const translator = o.plain && !o.fit ? null : freeEngine(); const engine = o.plain ? null : translator; const results = {}; const ready = []; const seeds = Number(o.seeds);
@@ -149,8 +150,8 @@ async function main() {
     for (const b of wanted) {
       const [source, target] = b.files ? await Promise.all(b.files.map(async (f) => read(await readFile(f), f))) : [await gutenberg(b.original), b.translation.machine ? null : await gutenberg(b.translation)];
       if (!target && !translator) { note(`${b.id}: left out, since a machine translation needs the engine.`); continue; }
-      if (o.fit) { ready.push({ id: b.id, work: b.work, book: await open({ id: b.id, source, target, to: b.to, engine, translator, seeds }) }); continue; }
-      results[b.id] = await evaluateBook({ id: b.id, source, target, to: b.to, engine, seeds }); show(`${b.id} (en to ${b.to}), ${results[b.id].lines} lines, ${seeds} times`, results[b.id]);
+      if (o.fit) { ready.push({ id: b.id, work: b.work, book: await open({ id: b.id, source, target, from: b.from, to: b.to, engine, translator, seeds }) }); continue; }
+      results[b.id] = await evaluateBook({ id: b.id, source, target, from: b.from, to: b.to, engine, seeds }); show(`${b.id} (${o.from} to ${b.to}), ${results[b.id].lines} lines, ${seeds} times`, results[b.id]);
     }
   } finally { await translator?.rest(); }
   if (o.fit) { await fitWeights(ready, engine ? 'read' : 'plain', seeds); return; }

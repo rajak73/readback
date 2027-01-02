@@ -83,7 +83,7 @@ test('no work is used both for fitting and for the published numbers', () => {
   const { books } = fixture('books.json'); const of = (split) => new Set(books.filter((b) => b.split === split).map((b) => b.work)); const [dev, held] = [of('development'), of('held-out')];
   assert.ok(dev.has('The War of the Worlds'), 'the weights were fitted on it'); assert.ok(held.size); for (const work of held) assert.ok(!dev.has(work), work);
   assert.equal(new Set(books.map((b) => b.id)).size, books.length);
-  for (const b of books) { assert.ok(['development', 'held-out'].includes(b.split)); assert.ok(LANGUAGES.includes(b.to)); for (const t of [b.original, b.translation]) assert.ok(t.machine || /^[0-9a-f]{64}$/.test(t.sha256) && Number.isInteger(t.gutenberg), b.id); }
+  for (const b of books) { assert.ok(['development', 'held-out'].includes(b.split)); assert.ok(LANGUAGES.includes(b.to)); assert.ok(b.from === undefined || (LANGUAGES.includes(b.from) && b.from !== b.to)); for (const t of [b.original, b.translation]) assert.ok(t.machine || /^[0-9a-f]{64}$/.test(t.sha256) && Number.isInteger(t.gutenberg), b.id); }
 });
 
 test('a reader is not told which lines were on the list, and the answers are counted right', () => {
@@ -121,7 +121,7 @@ test('the signs of a spoiled book come with the rows each mistake touched', asyn
 });
 test('the page tells the measured share of mistakes for each sign', async () => {
   const { results, withoutReadingBack } = fixture('results.json'); const { books } = fixture('books.json');
-  const published = books.filter((b) => b.split === 'held-out' && !b.translation.machine).map((b) => b.id); assert.equal(published.length, 5);
+  const published = books.filter((b) => b.split === 'held-out' && !b.from && !b.translation.machine).map((b) => b.id); assert.equal(published.length, 5);
   const of = (grades) => { const sum = (names) => { const all = grades.flatMap((g) => names.map((n) => g[n])); return Math.round(100 * all.reduce((n, g) => n + g.right, 0) / all.reduce((n, g) => n + g.listed, 0)); }; return { strong: sum(['strong']), other: sum(['moderate', 'weak']) }; };
   const measured = { read: of(published.map((id) => results[id].grades)), plain: of(published.map((id) => withoutReadingBack[id])) };
   const app = readFileSync(new URL('../web/app.js', import.meta.url), 'utf8'); const numbers = (mode) => { const [, strong, other] = app.match(new RegExp(`${mode}: \\{ strong: (\\d+), other: (\\d+) \\}`)); return { strong: Number(strong), other: Number(other) }; };
