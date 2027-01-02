@@ -269,4 +269,23 @@ Every risk in section 4 that was reproduced is fixed, each with a test.
 
 The new reader was compared with the old one on two EPUB and two text editions of *Jane Eyre*, the same books as Word and ODT files, 150,000 random lines and 16,000 random documents. The results were the same in every case, so the accuracy numbers above still hold.
 
+### Evaluation
+
+Step 3 of section 7 is done up to, but not including, the change of weights. [EVALUATION.md](EVALUATION.md) has the method and the results.
+
+| Gap in section 6 | What there is now |
+|---|---|
+| The same script made the mistakes for tuning and testing (1) | Development and held-out books, kept apart by a test. Four kinds of mistake and 53 hand-written cases that were never used for tuning. Apart from paragraphs in the wrong order, the new kinds are hardly found: 23 of 320 |
+| One language pair (2) | English to French, German, Italian and Spanish. Other originals are still not tested |
+| Rows that cannot be repeated (3) | Every number in the README's table can be repeated from public texts. The earlier test with an AI model, which the README tells of below the table, still cannot |
+| Fitting script missing (4) | Still missing. Weights were not changed |
+| No mistakes marked by a person (6) | `scripts/human.js` prepares a blind sheet and counts it. Nobody has filled one in, so real accuracy and time saved are still not established |
+
+`scripts/evaluate.js` replaces `scripts/measure.js`. With the same mistakes on *Jane Eyre* it counts 143 of 260, where the old script counted 142. It uses the program's own list and the exact place of each mistake, and the old script matched texts.
+
+The evaluation also showed two things to fix:
+
+- **Chapter headings in text files.** "Erstes Kapitel" is not seen as a heading, so a German book becomes one chapter. Neither is an English title that ends in a question mark. "IL" in capitals at the start of a French line is taken for a Roman numeral.
+- **Matching is slow.** On an 8 GB MacBook Air M1, *Jane Eyre* took 197 s to match once it had been read back.
+
 Still open from section 3: tracked moves (6), text boxes (7), UTF-16 files (8), and the provider and port problems (11 to 14).

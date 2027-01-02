@@ -35,6 +35,11 @@ The first time, Readback downloads the translation engine from npm and the langu
 - Deleting a file does not wipe the disk. Backups and synced folders may keep copies.
 - Anyone you send `report.html` to has the whole book.
 
+## The test scripts
+
+- `scripts/evaluate.js` on a pair of your own writes nothing of your book to disk. With `--out` it writes counts only.
+- `scripts/human.js sheet` writes up to 200 lines of your book with their translation into `sheet.csv`, for the reader you choose. That file and `key.json` can be opened only by you, and stay until you delete them.
+
 ## Paid AI models
 
 Nothing is sent unless you name a provider with `--provider` and confirm with `--yes`. Without `--yes`, Readback only shows the address and roughly how much text it would send.
