@@ -271,7 +271,7 @@ The new reader was compared with the old one on two EPUB and two text editions o
 
 ### Evaluation
 
-Step 3 of section 7 is done, except that findings are not graded yet. [EVALUATION.md](EVALUATION.md) has the method and the results.
+Step 3 of section 7 is done. [EVALUATION.md](EVALUATION.md) has the method and the results.
 
 | Gap in section 6 | What there is now |
 |---|---|
@@ -319,5 +319,26 @@ The published results on the held-out books are the same as before. *The War of 
 The result is the same to the last digit. Nine pairs of books were checked with the old and the new code, seven with their saved readings and eight offline, and the complete output was compared by its SHA-256: 15 checks, no difference. The saving comes from looking up once which words two passages share, where it was done up to twenty times, and from dropping a way of matching as soon as it cannot win.
 
 **A crash found on the way, and fixed.** The offline check stopped with "r.slice is not a function" when a book had the word "constructor" in it, which is an ordinary word in English, Spanish and Portuguese. JavaScript keeps a function under that name in every plain table.
+
+### Author and reviewer experience
+
+Step 4 of section 7. The page was good enough to build on, so it was extended and not written again.
+
+| Gap in section 5 | What there is now |
+|---|---|
+| Modes that are easy to confuse | The start page names the check it makes, what that finds, what it misses, and where the files go. A report of the basic check says so in its first line. An AI model is still started on the command line only, where the program asks before it sends the book |
+| No Cancel button | Cancel stops the work in the browser, and on the local page also in the program behind it. A browser that cannot start a worker shows no button, because the page is busy then and could not hear it |
+| No stated size limit | A file of the wrong type, an empty one, or more than 100 MB together is refused when it is chosen, with a reason and what to do |
+| Borders of controls at 1.4 to 1 | At least 3.5 to 1, light and dark |
+| No grades | Strong, moderate or weak for each place. [EVALUATION.md](EVALUATION.md#how-strong-the-sign-is) says how often each held a mistake |
+| No comments or better wording | Both can be written for each place. The browser does not keep them, because they can quote the book. The page asks before it is closed with notes that are not saved |
+| The sheet left out the reading back, and could not be loaded again | It has the reading back and the grade, and the filled-in sheet is loaded into the report. Semicolons, tabs, UTF-16 and the old code pages of Windows and the Mac are read too. One from another book is refused |
+| Finding one kind of mistake | The list can be narrowed to one kind of sign and to one chapter, and each line can be seen where it stands in the book |
+
+Cancel on the local page had a second half. The program behind it still finishes the lines it has begun, which took about 7 seconds in a try, and until then it turned a new check away as if another book were being checked. Now the new check waits for that.
+
+`test/page.test.js` tries the page in a real Chrome, on a screen for a computer and one for a phone. It also checks that every control has a name and that nothing is wider than a phone.
+
+Not established: no author and no native reader has worked with the page yet, and it was not tried with a screen reader, in Firefox or in Safari. The sheets were tested with files made for the test, and not with Excel itself. An Excel set to French or German can open a file with commas in a single column. The page says what to do then. A real workbook (.xlsx) would avoid it.
 
 Still open from section 3: tracked moves (6), text boxes (7), UTF-16 files (8), and the provider and port problems (11 to 14).

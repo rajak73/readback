@@ -15,7 +15,8 @@ An unpublished manuscript, and the key to a paid AI model. It reads files that m
 | A text too big to compare | At most 20 million letters in a book. A chapter that would need too much memory is refused | `security.test.js` |
 | A path inside an archive that points elsewhere | Files inside a book are never written to disk | By design |
 | Text from a book running as code in a report | The text is stored as data and shown as text. The page's security policy blocks outside scripts and connections | `readback.test.js` |
-| A spreadsheet formula in the reviewer's sheet | A cell that starts like a formula gets an apostrophe in front, so it stays text | By design |
+| A spreadsheet formula in the reviewer's sheet | A cell that starts like a formula gets an apostrophe in front, so it stays text | `sheet.test.js` |
+| A filled-in sheet that is damaged or made to cause harm | Its cells are compared with the report and shown as text in the note fields. A sheet that does not fit the report is refused | `sheet.test.js` |
 | Another website using the local page | The server listens on this computer only, and checks the host and origin of each request | `readback.test.js` |
 | Other accounts on the computer reading results | Files are created for the owner only (mode 0600) | `security.test.js` |
 | The book or key sent without encryption | `http://` addresses are refused, except on this computer | `security.test.js` |
@@ -31,5 +32,5 @@ An unpublished manuscript, and the key to a paid AI model. It reads files that m
 - **Other programs on your computer can use the local page** while it runs. It has no password.
 - **`--url` is trusted.** Your key and your text go to the address you give.
 - **Results are not encrypted.** See [PRIVACY.md](PRIVACY.md).
-- **A long book takes long.** A large file within the limits can still keep one processor busy for many minutes. Closing the tab, or Ctrl+C, stops it.
+- **A long book takes long.** A large file within the limits can still keep one processor busy for many minutes. Cancel, closing the tab, or Ctrl+C stops it.
 - Readback has not had an outside security review.

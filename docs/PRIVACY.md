@@ -4,7 +4,7 @@ What happens to your manuscript depends on how you run Readback. This page descr
 
 | How you run it | Who receives your text | What stays behind |
 |---|---|---|
-| The web page | Nobody. The comparison runs in your browser | Your marks, without any words of the book |
+| The web page | Nobody. The comparison runs in your browser | Your marks, without any words of the book, and the sheets you save |
 | The local page (`node src/cli.js`) | Nobody | Your marks, as above. Nothing of your book is written to your disk |
 | The command line, free engine | Nobody | A folder with the results, next to your book |
 | The command line with a paid AI model | The provider you name | The same folder, and whatever the provider keeps |
@@ -15,7 +15,9 @@ Readback has no account, no analytics and no server of its own.
 
 Your files are read by the page in your browser and are not uploaded. GitHub hosts the page, so GitHub can see that your computer opened it.
 
-When you mark a line as fine or to fix, the browser remembers the mark under the chapter and paragraph number and a short code. The code is calculated from the line, and the line itself is not stored. Marks stay until you clear this site's data in your browser. Marks made before 2 January 2027 were stored with the book's title and the first words of each line. They are replaced the next time you open that book's report on the new page.
+When you mark a line as fine or to fix, the browser remembers the mark under the chapter and paragraph number and a short code. The code is calculated from the line, and the line itself is not stored. Marks stay until you clear this site's data in your browser. What you write about a line, a better wording or a comment, can quote the book. So the browser does not keep it, and the page asks before you close it with notes that are not saved. Marks made before 2 January 2027 were stored with the book's title and the first words of each line. They are replaced the next time you open that book's report on the new page.
+
+The sheets you save hold the lines on the list, with the translation and your notes, as plain text in your downloads folder. They stay there until you delete them. A filled-in sheet that you load is read in the browser and not uploaded.
 
 ## The free engine
 

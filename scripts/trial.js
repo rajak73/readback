@@ -102,9 +102,10 @@ export async function mistakes(book, seed, how) {
   }
   const hits = r.data.list.map((s) => s.rows.some((x) => bad.has(x))); const size = (x) => x.a.length + x.b.length;
   const sum = Object.values(kinds).reduce(add, { planted: 0, found: 0 });
+  const grades = Object.fromEntries(['strong', 'moderate', 'weak'].map((g) => { const of = hits.filter((_, i) => r.data.list[i].grade === g); return [g, { listed: of.length, right: of.filter(Boolean).length }]; }));
   return {
     counts: { ...sum, listed: hits.length, right: hits.filter(Boolean).length, clean: r.data.rows.length - bad.size, alarms: [...r.listed].filter((x) => !bad.has(x)).length },
-    kinds, harmless, hits, marks: marks.map(({ kind, rows }) => ({ kind, listed: on(r, rows) })), lines: r.data.rows.length, ms,
+    grades, kinds, harmless, hits, marks: marks.map(({ kind, rows }) => ({ kind, listed: on(r, rows) })), lines: r.data.rows.length, ms,
     text: { listed: [...r.listed].reduce((n, x) => n + size(r.data.rows[x]), 0), all: r.data.rows.reduce((n, x) => n + size(x), 0) },
   };
 }

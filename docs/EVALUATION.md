@@ -103,6 +103,18 @@ The share of places that hold a planted mistake, among those listed first. "n/a"
 | *Alice*, machine Italian | 66% | 62% | 33% | 23% |
 | *Alice*, machine Spanish | 86% | 62% | 34% | 26% |
 
+### How strong the sign is
+
+The report gives each place on its list a strong, a moderate or a weak sign. A sign is strong when the score is above 0.6, and moderate above 0.3 (`GRADES` in `src/run.js`). What an AI model reports and what breaks your own word list is always strong. These are the places of each grade that hold a planted mistake:
+
+| Sign | Published translations | Machine translations | Published translations, not read back | Development books |
+|---|---|---|---|---|
+| Strong | 939 of 2,629, 36% | 415 of 903, 46% | 829 of 1,903, 44% | 1,338 of 2,539, 53% |
+| Moderate | 196 of 2,246, 9% | 68 of 601, 11% | 222 of 2,037, 11% | 348 of 1,783, 20% |
+| Weak | 4 of 56, 7% | 60 of 694, 9% | 60 of 994, 6% | 190 of 2,125, 9% |
+
+**Only the strong sign stands apart.** The limits were chosen on the development books, where a moderate sign held a mistake about twice as often as a weak one. In the held-out translations it is hardly better than a weak one. There the free wording of the old translators fills the list with strong and moderate signs, and few weak ones get on it. The limits were left as they were, since the held-out books are not for choosing them. **The shares say which places to read first. They are not the chance that a line of your book is wrong:** they depend on how many mistakes are planted, and real mistakes are less plain.
+
 ### Changes that are not mistakes
 
 These lines were changed without changing what they say, in the published and the machine translations. Joining sentences, and joining or parting paragraphs, did not put more of them on the list. Making one sentence into two did: it put twice as many there.
@@ -174,7 +186,7 @@ The rule for accepting new weights was written down before they were tried, and 
 
 "Right among the first 100" leaves out the runs whose list was shorter. Each of the nine books gained between 1 and 8 mistakes. Three things got worse:
 
-- One of the [hand-written cases](#hand-written-cases) is no longer found: "Nobody had seen the boy leave" turned into its opposite.
+- One of the [hand-written cases](#hand-written-cases) was no longer found: "Nobody had seen the boy leave" turned into its opposite. These cases stand between the lines of the example in the page. When that example was made again with the new weights, the case was found again, so it lies just at the edge of the list.
 - A good sentence that was made into two is listed more often, 29 times in 150 against 22 with the old weights.
 - In two of the machine translations of *Alice* fewer of the first 10 places are right: 66% against 70% in Italian, and 86% against 96% in Spanish.
 
@@ -190,7 +202,7 @@ These runs are all without a paid AI model. With one, the list has a higher bar 
 |---|---|---|
 | Passage left out, added or repeated | 9 of 9 | 0 of 9 |
 | Wrong name or number | 6 of 6 | 0 of 6 |
-| Negation changed | 2 of 4 | 0 of 4 |
+| Negation changed | 3 of 4 | 0 of 4 |
 | Opposite meaning | 3 of 4 | 0 of 4 |
 | Pronoun changed | 1 of 4 | 0 of 4 |
 | Small change of meaning, such as "nearly fell" turned into "fell" | **0 of 10** | 0 of 10 |
@@ -334,3 +346,4 @@ Add a line each time. The more often they are used, the less the numbers mean.
 | 24 December 2026 to 2 January 2027 | *Jane Eyre* only: first measurement, audit and bug fixes | Bugs in chapter pairing and in listing. No weights |
 | 2 January 2027 | First run of all held-out books, for this page, and a try of the commands on two chapters of *Jekyll and Hyde* | Nothing in the program |
 | 2 January 2027 | All held-out books, once, to decide whether the new weights are kept. The rule was written first | The new weights were kept. Nothing was adjusted after the run |
+| 2 January 2027 | All held-out books once with the reading back, and the five published translations once without it, to count how often each grade holds a mistake | Nothing. The limits between the grades were fixed before |

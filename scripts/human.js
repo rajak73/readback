@@ -8,29 +8,11 @@ import { parseArgs } from 'node:util';
 import { readBook } from '../src/book.js';
 import { review } from '../src/run.js';
 import { localEngine } from '../src/engine-local.js';
+import { toCsv, fromCsv, answer } from '../src/sheet.js';
 import { fromSample } from './metrics.js';
 import { random } from './plant.js';
 
 export const HEAD = ['Line', 'Chapter', 'Original', 'Translation', 'Is it right? (yes or no)', 'What is wrong'];
-// A cell that starts like a formula would be run by a spreadsheet, so it gets an apostrophe.
-const cell = (x) => `"${String(x).replace(/^[=+@\t-]/, "'$&").replace(/"/g, '""')}"`;
-export const toCsv = (rows) => `\ufeff${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
-
-/** Reads a sheet back, also after a spreadsheet program has saved it with semicolons or tabs. */
-export function fromCsv(text) {
-  const first = text.slice(0, text.search(/\r?\n|$/)); const mark = [',', ';', '\t'].find((c) => first.split(c).length >= HEAD.length) ?? ',';
-  const rows = [[]]; let at = text.startsWith('\ufeff') ? 1 : 0;
-  while (at < text.length) {
-    let value = '';
-    if (text[at] === '"') {
-      for (at++; at < text.length; at++) { if (text[at] !== '"') value += text[at]; else if (text[at + 1] === '"') { value += '"'; at++; } else { at++; break; } }
-    } else while (at < text.length && text[at] !== mark && !/[\r\n]/.test(text[at])) value += text[at++];
-    rows.at(-1).push(value);
-    if (text[at] === mark) at++;
-    else { if (text[at] === '\r') at++; if (text[at] === '\n') at++; if (at < text.length) rows.push([]); }
-  }
-  return rows;
-}
 
 const shuffle = (list, r) => { const out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; };
 
@@ -45,14 +27,13 @@ export function draw(data, lines, seed = 1) {
   };
 }
 
-const YES = /^(?:y|yes|ok|oui|ja|s[ií]|haan?)$/i; const NO = /^(?:n|no|non|nein|nahi|nahin)$/i;
 /** rows: the filled-in sheet. Lines without a clear yes or no are left out, and counted. */
 export function count(rows, key) {
   const group = { on: { lines: key.on, read: 0, wrong: 0 }, off: { lines: key.off, read: 0, wrong: 0 } }; let blank = 0;
-  for (const [n, , , , answer = ''] of rows.slice(1)) {
+  for (const [n, , , , cell = ''] of rows.slice(1)) {
     const listed = key.listed[Number(n) - 1]; if (listed === undefined) throw new Error(`The sheet has a line “${n}” that the key does not know.`);
-    const no = NO.test(answer.trim()); if (!no && !YES.test(answer.trim())) { blank++; continue; }
-    const g = group[listed ? 'on' : 'off']; g.read++; g.wrong += Number(no);
+    const said = answer(cell); if (!said) { blank++; continue; }
+    const g = group[listed ? 'on' : 'off']; g.read++; g.wrong += Number(said === 'no');
   }
   return { ...group, blank, ...fromSample(group) };
 }

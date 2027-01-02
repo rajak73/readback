@@ -71,6 +71,8 @@ export async function review(source, target, { judge, ...options } = {}) {
 
 /** The share of lines put on the list, and how strong the signs must be. Once a model has read every line, weak signs are left out. */
 export const LIST = { share: 0.08, floor: 0.03, read: 0.5 };
+/** Scores above these are a strong or a moderate sign, and the rest a weak one. docs/EVALUATION.md tells how often each holds a mistake. */
+export const GRADES = { strong: 0.6, moderate: 0.3 };
 
 function pack(found, a, about) {
   const spots = [];
@@ -86,12 +88,14 @@ function pack(found, a, about) {
   const least = (s) => (read && s.side !== 'missing' ? LIST.read : LIST.floor);
   const guessed = (s) => s.chance >= least(s) && s.rows.some((i) => found.rows[i].reasons.length);
   let room = Math.max(20, Math.round(spots.length * LIST.share));
+  const gradeOf = (s) => (told(s) || s.chance > GRADES.strong ? 'strong' : s.chance > GRADES.moderate ? 'moderate' : 'weak');
+  const kindsOf = (s) => [...new Set(s.rows.flatMap((i) => found.rows[i].reasons.map((x) => x.kind)))];
   const listed = spots.filter((s) => told(s) || guessed(s)).sort((x, y) => y.chance - x.chance).filter((s) => told(s) || room-- > 0);
   return {
     about: { ...about, lines: found.rows.length, words: flat(a).join(' ').split(/\s+/).length },
     chapters: a.map((c) => c.title),
     rows: found.rows.map((r) => ({ c: r.chapter, p: r.para, a: r.a.join(' '), b: r.b.join(' '), k: r.back?.join(' ') ?? '', lost: r.lost, extra: r.extra, why: r.reasons.map((x) => x.say) })),
-    list: listed.map((s) => ({ rows: s.rows, side: s.side, sure: s.chance > 0.6 })),
+    list: listed.map((s) => ({ rows: s.rows, side: s.side, grade: gradeOf(s), kinds: kindsOf(s) })),
     names: nameTable(found).slice(0, 80),
     unknown: [...new Set(found.rows.flatMap((r) => r.unknown ?? []))].slice(0, 200),
   };
