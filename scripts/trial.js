@@ -53,7 +53,7 @@ export async function prepare(source, target, options) {
   const clean = await run(places);
   // What the product matched each line with before anything was changed.
   const matched = (r, place) => (r.text.at.get(place) ?? []).flatMap((n) => r.a[r.rowOfB[n]]);
-  return { places, run, clean, matched, original, to: options.to };
+  return { places, run, clean, matched, original, from: options.from, to: options.to };
 }
 
 /** The rows a change touched: those with its text, and for a gap those with the lines of the original it belongs to. */
@@ -65,7 +65,7 @@ function touched(book, r, p) {
 
 function plantIn(book, kinds, seed, per) {
   const target = book.places.map((c) => ({ title: c.title, paras: c.paras.map((p) => p.map((x) => x.text)) })); const lines = target.flatMap((c) => c.paras.flat());
-  const names = [...namesIn(book.original.lines).values()].filter((n) => n.times >= 4 && !n.word.includes('-') && !TITLES.test(n.word)).map((n) => n.word);
+  const names = [...namesIn(book.original.lines, book.from).values()].filter((n) => n.times >= 4 && !n.word.includes('-') && !TITLES.test(n.word)).map((n) => n.word);
   const sourceOf = (...place) => book.matched(book.clean, place.join('.')).map((n) => book.original.lines[n]).join(' ');
   return plant(target, { seed, per, kinds, to: book.to, names, sourceOf, outside: lines.filter((s) => s.length > 40 && s.length < 140) });
 }

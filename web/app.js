@@ -135,7 +135,7 @@ function report(example) {
   document.title = `Readback: ${about.title}`;
   const blind = about.notReadBack ? ` ${many(about.notReadBack, 'line')} could not be read back, so only names, figures and length were checked there.` : '';
   $('sum').textContent = `${n ? `${many(n, 'place')} to look at, about ${Math.max(1, part)}% of the book: ${grades.map(([g, count]) => many(count, `${g} sign`)).join(', ')}. ${gone ? `${many(gone, 'line')} of yours ${gone === 1 ? 'has' : 'have'} nothing in the translation.` : 'No line of yours is missing altogether.'}` : 'Nothing stood out in this translation.'}${blind}`;
-  $('limits').textContent = `This shows where to look first. It does not prove that the other lines are right, and it cannot judge style. Have a person who reads ${to} check the list before you publish.${about.judge ? ` An AI model also read ${about.judged.toLocaleString('en')} pairs of lines.${about.unread ? ` It gave no answer for ${about.unread.toLocaleString('en')}.` : ''}` : ''}${about.reader ? ' The reading back is done by a machine too, so an odd line can be its mistake and not the translation’s.' : ''}`;
+  $('limits').textContent = `This shows where to look first. It does not prove that the other lines are right, and it cannot judge style. Have a person who reads ${to} check the list before you publish.${about.judge ? ` An AI model also read ${about.judged.toLocaleString('en')} pairs of lines.${about.unread ? ` It gave no answer for ${about.unread.toLocaleString('en')}.` : ''}` : ''}${about.reader ? ' The reading back is done by a machine too, so an odd line can be its mistake and not the translation’s.' : ''}${about.rough && about.from !== 'en' && about.to !== 'en' ? ' It went through English on the way, which adds mistakes of its own and can turn a formal “you” into a familiar one.' : ''}`;
   $('exnote').hidden = !example; $('start').hidden = true; $('report').hidden = false;
   $('names').replaceChildren(...data.names.map((x) => el('tr', {}, el('td', { textContent: x.word }), el('td', { textContent: x.lines }), el('td', { textContent: [...x.forms.map(([w, c]) => `${w} (${c})`), x.unmatched ? `another way (${x.unmatched})` : ''].filter(Boolean).join(', ') }))));
   $('odd').hidden = !data.unknown?.length; $('unknown').textContent = (data.unknown ?? []).join(', ');
@@ -145,7 +145,7 @@ function report(example) {
   const held = HELD[data.rows.some((r) => r.k) ? 'read' : 'plain'];
   $('grades').textContent = about.judge
     ? 'What the AI model reports always counts as a strong sign. How often it is right was tried in one small test only, so look at each one.'
-    : `We put mistakes into published translations to test this. Of the places with a strong sign ${held.strong} in 100 held one, and of the others ${held.other} in 100. So a strong sign is the place to begin, and no proof. This is not the chance that a line of your book is wrong.`;
+    : `We put mistakes into published translations of English books to test this. Of the places with a strong sign ${held.strong} in 100 held one, and of the others ${held.other} in 100. So a strong sign is the place to begin, and no proof.${about.from === 'en' ? '' : ' In two books that were not in English it was less: about 10 and 25 in 100 of the strong signs.'} This is not the chance that a line of your book is wrong.`;
   if (data.list.some((s) => s.kinds.includes('term'))) $('grades').textContent += ' What breaks your own word list always counts as a strong sign.';
   $('tongue').textContent = to; $('lines').replaceChildren(); $('show').value = 'open'; cards(true); tab('list');
 }
@@ -164,7 +164,7 @@ const FULL = el('a', { href: 'https://github.com/rajak73/readback#use-it', textC
 const FACTS = served ? [
   ['It finds', 'Lines that are missing, added, repeated or left untranslated, wrong names and numbers, and lines that say something else when they are read back.'],
   ['It misses', 'Many small changes of meaning. An AI model finds more, but then the company that runs it gets your book. So that is started on the command line only, with --provider.'],
-  ['Your files', 'They stay on this computer. Only the translation models are downloaded. A whole novel can take ten minutes or more.'],
+  ['Your files', 'They stay on this computer. Only the translation models are downloaded. A whole novel can take ten minutes or more, and twice that between two languages that are not English.'],
   ['No translation?', 'Leave that field empty, and a rough one is made.'],
 ] : [
   ['It finds', 'Lines that are missing, added, repeated or left untranslated, and wrong names.'],
@@ -206,7 +206,6 @@ $('form').onsubmit = async (event) => {
   event.preventDefault();
   const [a, b] = [$('f-a').files[0], $('f-b').files[0]]; const from = $('s-from').value; const to = $('s-to').value;
   if (from === to) return say('Choose two different languages.', true);
-  if (served && from !== 'en' && to !== 'en') return say('The free engine works to and from English only.', true);
   const problem = problemWith([a, b].filter(Boolean)); if (problem) return say(problem, true);
   stop = new AbortController(); const { signal } = stop; const busy = (yes) => { $('go').disabled = $('example').disabled = yes; $('stop').hidden = !yes; };
   busy(true); $('stop').focus();

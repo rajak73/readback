@@ -407,4 +407,19 @@ All 14 findings of section 3 are now closed.
 
 One test is left out on Windows: stopping a paid check with Ctrl+C, because a test cannot send that signal there. Nobody has tried Ctrl+C by hand on Windows.
 
-Still open from step 6: reading back through English for pairs without it (issue #8).
+### Pairs without English
+
+| Before | Now |
+|---|---|
+| The free engine and the local page refused every pair without English (issue #8) | They read back through English. All of Mozilla's 108 models start or end in English, and 50 languages have one in each direction |
+| A language without a model was noticed after the first downloads | All models of a pair are looked up before anything is downloaded, and the message names the one that is missing |
+| Every worker kept each model it had used. Translating a German book into French and reading it back took 4.9 GB | Models that are no longer needed are let go: 3.0 GB. This helps books from English too |
+| In a German book every noun was taken for a name, because German writes them with a capital. Of 250 places listed in *Dorian Gray*, 155 had a name sign, such as “The name “Tränen” is not in the translation” | A word counts as a name when there is hardly ever an article or the like before it. 86 places have a name sign, and the table of names holds names. A strong sign held a planted mistake in 57% of the cases on the development books, and in 50% before |
+
+A paid model used to read such pairs back itself. Now the free engine does it first, as it always did for pairs with English, and the paid model only where Mozilla has no model.
+
+The counts on the five published English development books, without the reading back, are the same before and after this change, every one of them.
+
+**It does not work as well as for books in English.** See [Originals that are not in English](EVALUATION.md#originals-that-are-not-in-english): 25% and 41% of the planted mistakes on two books kept aside, and no more with the reading back than without it.
+
+With this all of step 6 is done.

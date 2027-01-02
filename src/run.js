@@ -32,7 +32,7 @@ export async function translateBook(book, { engine, from, to, glossary, style, s
   const titled = book.chapters.filter((c) => !c.front);
   const paras = [...book.chapters.flatMap((c) => c.paras), ...titled.map((c) => c.title)]; let out;
   if (engine.paragraphs) {
-    glossary ??= await wordList([...namesIn(paras).values()].sort((x, y) => y.times - x.times).slice(0, 150).map((n) => n.word), { engine, from, to, store, signal });
+    glossary ??= await wordList([...namesIn(paras, from).values()].sort((x, y) => y.times - x.times).slice(0, 150).map((n) => n.word), { engine, from, to, store, signal });
     const tag = `${engine.name}|${from}|${to}|${style ?? ''}|${JSON.stringify(glossary)}`;
     out = await withStore(paras, store, tag, (part, at, all, keep) => engine.paragraphs(part, { from, to, glossary, style, keep, signal, onProgress: (n) => onProgress?.('Translating', at + n, all) }), signal);
   } else {
@@ -57,7 +57,7 @@ export async function examineBooks(source, target, { from, to, engine, glossary 
   const matched = align(a, b, back, onProgress); let notReadBack = 0;
   // The reader may give no answer for a line. What that line says is then unknown, not wrong.
   for (const r of matched.rows) if (r.back && r.b.some((s, i) => !r.back[i] && /[\p{L}\d]/u.test(s))) { r.back = undefined; notReadBack++; }
-  return { found: examine(matched, { english: from === 'en', glossary }), a, b, notReadBack };
+  return { found: examine(matched, { from, glossary }), a, b, notReadBack };
 }
 
 /** What the model says is wrong with each pair, or FINE, or '' if it gave no answer. Answers are kept, so a stopped check does not pay for them again. */
@@ -118,7 +118,7 @@ function pack(found, a, about) {
     chapters: a.map((c) => c.title),
     rows: found.rows.map((r) => ({ c: r.chapter, p: r.para, a: r.a.join(' '), b: r.b.join(' '), k: r.back?.join(' ') ?? '', lost: r.lost, extra: r.extra, why: r.reasons.map((x) => x.say) })),
     list: listed.map((s) => ({ rows: s.rows, side: s.side, grade: gradeOf(s), kinds: kindsOf(s) })),
-    names: nameTable(found).slice(0, 80),
+    names: nameTable(found, about.from).slice(0, 80),
     unknown: [...new Set(found.rows.flatMap((r) => r.unknown ?? []))].slice(0, 200),
   };
 }

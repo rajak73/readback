@@ -23,16 +23,21 @@ function opposite(a, b) {
   return null;
 }
 
-/** Words that are nearly always capitalised, even inside a sentence: people, places, made-up things. */
-export function namesIn(texts) {
-  const seen = new Map();
+// German gives every noun a capital. Before a common noun there is mostly an article or the like, and before a name hardly ever.
+const BEFORE_NOUN = /^(?:de[rmsn]|die|das|[mdsk]?ein(?:e[rmsn]?)?|ihre?[rmsn]?|unse?re?[rmsn]?|eue?re?[rmsn]?|(?:dies|jen|jed|welch|manch|solch|all|viel|wenig|beid|einig)e[rmsn]?|zu[mr]|[ia]m|vo[mn]|beim|ins|ans|aufs)$/;
+/** Words that are nearly always capitalised, even inside a sentence: people, places, made-up things. from: the language of the texts. */
+export function namesIn(texts, from) {
+  const seen = new Map(); let last = '';
   for (const t of texts) for (const x of words(t)) {
+    const noun = from === 'de' && BEFORE_NOUN.test(last); last = x.w.toLowerCase();
     const k = fold(x.w).replace(/['’]s$/, ''); if (k.length < 3 || /^\d/.test(k)) continue;
-    const s = seen.get(k) ?? { all: 0, mid: 0, low: 0, w: x.w.replace(/['’]s$/, '') };
-    s.all++; if (!x.cap) s.low++; else if (!x.first) { s.mid++; if (/\p{Ll}/u.test(x.w)) s.w = x.w.replace(/['’]s$/, ''); }
+    const s = seen.get(k) ?? { all: 0, mid: 0, low: 0, noun: 0, w: x.w.replace(/['’]s$/, '') };
+    s.all++; if (!x.cap) s.low++; else if (!x.first) { s.mid++; s.noun += noun; if (/\p{Ll}/u.test(x.w)) s.w = x.w.replace(/['’]s$/, ''); }
     seen.set(k, s);
   }
-  return new Map([...seen].filter(([, s]) => s.mid >= 2 && s.low <= s.all * 0.1).map(([k, s]) => [k, { word: s.w, times: s.all }]));
+  // The half keeps out words that come too seldom to tell.
+  const common = (s) => from === 'de' && s.noun + 0.5 >= s.mid * 0.2;
+  return new Map([...seen].filter(([, s]) => s.mid >= 2 && s.low <= s.all * 0.1 && !common(s)).map(([k, s]) => [k, { word: s.w, times: s.all }]));
 }
 
 const count = (texts) => { const n = new Map(); for (const t of texts) for (const x of words(t)) { const k = fold(x.w); n.set(k, (n.get(k) ?? 0) + 1); } return n; };
@@ -40,14 +45,14 @@ const less = (from, take) => { const rest = [...take]; return from.filter((x) =>
 const text = (list) => list.join(' ');
 
 /**
- * found: what align() returned. english: whether the author's language is English, which some checks need.
+ * found: what align() returned. from: the author's language. Some checks need it to be English.
  * Adds to each row { chance, reasons: [{ kind, say }], lost: [words of the original], extra: [words of the reading back] }.
  */
-export function examine(found, { english = true, glossary = [] } = {}) {
-  const { rows, links, backLinks } = found;
+export function examine(found, { from: language = 'en', glossary = [] } = {}) {
+  const { rows, links, backLinks } = found; const english = language === 'en';
   const read = rows.some((r) => r.back);
   const aText = rows.flatMap((r) => r.a); const bText = rows.flatMap((r) => r.b);
-  const nameA = namesIn(aText); const nameB = namesIn(bText);
+  const nameA = namesIn(aText, language); const nameB = namesIn(bText);
   const inA = count(aText); const inB = count(bText);
   const totalA = [...inA.values()].reduce((x, y) => x + y, 0) || 1; const totalB = [...inB.values()].reduce((x, y) => x + y, 0) || 1;
   // Small words that are common in the original and rare in the translation give away a passage left untranslated.
@@ -194,9 +199,9 @@ export const clip = (s, n = 90) => (s.length <= n ? s : `${s.slice(0, n).replace
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** For every name: how often it comes, and what stands in its place in the translation. */
-export function nameTable(found) {
+export function nameTable(found, from) {
   const { rows } = found;
-  const names = namesIn(rows.flatMap((r) => r.a)); const bNames = namesIn(rows.flatMap((r) => r.b));
+  const names = namesIn(rows.flatMap((r) => r.a), from); const bNames = namesIn(rows.flatMap((r) => r.b));
   // Every line is split into words once, and not again for every name.
   const pairs = rows.filter((r) => r.a.length && r.b.length).map((r) => ({
     src: new Set(words(text(r.a)).map((x) => fold(x.w).replace(/['’]s$/, ''))), t: words(text(r.b)).map((x) => ({ w: fold(x.w), cap: x.cap })),

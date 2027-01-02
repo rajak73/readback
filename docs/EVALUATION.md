@@ -7,6 +7,7 @@ How well Readback's list finds mistakes, how that was measured, and what is not 
 - On five published translations in four languages, kept aside for this test, the list held **52% of the planted mistakes**. The list is about 8% of the places in a book.
 - **Text that is missing, added, repeated, moved or left in English is mostly found. Small changes of meaning are mostly missed.** A lost "not", an opposite word, a swapped noun, two names exchanged or a wrong measure of time were each found there in about a quarter of the cases or fewer.
 - Machine translations are easier: 68% were found. Here the engine that reads back belongs to the same family as the one that translated, so expect less with the output of another AI.
+- **Books that are not written in English do worse.** In two of them, kept aside like the others, the list held 25% and 41% of the planted mistakes. See [Originals that are not in English](#originals-that-are-not-in-english).
 - Most places on the list have no planted mistake. Free translations are often listed although nothing is wrong with them: 8 of 16 in the [hand-written cases](#hand-written-cases).
 - **How many real mistakes it finds, and how much time it saves a reader, has not been measured.**
 
@@ -54,7 +55,25 @@ The free engine translated *Alice* into each language, and then read its own tra
 | Italian | *Alice* | 89 of 160, 56% (48 to 63) | 103 of 170, 61% (53 to 68) |
 | Spanish | *Jekyll and Hyde* | 100 of 170, 59% (51 to 66) | 111 of 170, 65% (58 to 72) |
 
-On published translations the ranges overlap, so these numbers do not show that one language works better than another. On machine translations of the same book French does better than Italian, but one book is a hint and no proof. Only English originals were tested, and no language outside these four.
+On published translations the ranges overlap, so these numbers do not show that one language works better than another. On machine translations of the same book French does better than Italian, but one book is a hint and no proof. All of these are English originals, and no language outside these four was tested.
+
+### Originals that are not in English
+
+Two books that were translated straight from one language into the other, without English between them. The free engine has no model for such a pair, so it reads the translation back through English.
+
+| Book | Lines | Found, read back | Found, not read back | Places with a strong sign that held one | Other lines listed |
+|---|---|---|---|---|---|
+| Goethe, *Die Wahlverwandtschaften*, first part, German into French by Aloïse de Carlowitz | 1,716 | 63 of 255, 25% (20 to 30) | 57 of 255, 22% (18 to 28) | 66 of 637, 10% | 11% |
+| Voltaire, *Candide*, French into Spanish | 1,310 | 69 of 170, 41% (33 to 48) | 74 of 170, 44% (36 to 51) | 91 of 368, 25% | 29% |
+| **Both** | 3,026 | 132 of 425, **31%** | 131 of 425, **31%** | 157 of 1,005, 16% | 19% |
+
+- **The reading back through English did not find more of the planted mistakes.** It takes most of the time. What it gives is that you can read what the translation says in your own language.
+- **Small changes are missed almost completely here.** For a lost "not", he turned into she, an opposite, a swapped noun and a wrong measure of time it was 0 of 125 with the reading back and 3 of 125 without it. The first three are checked only for books in English.
+- On Goethe nothing but strong signs got onto the list. The translator wrote freely, and the list has room for 8% of the places, so lines that are only worded in another way fill it.
+- In *Candide*, without planted mistakes, 178 of the 382 listed lines have nothing in the Spanish text. 37 of those begin a note by the editor of the French edition, which the Spanish one does not have. They are rightly listed, but count as false alarms here.
+- Two books are few, and both are old. Going from English to another language was measured on other books, so the difference may come from these translations and not from the languages.
+
+On two development books, *Dorian Gray* and *A Christmas Carol* from German into French, 224 of 459 were found with the reading back and 215 without it, 49% and 47%. Both sides of these are translations from English, and the rule that tells German nouns from names was made with them, so do not quote this as accuracy.
 
 ### By kind of mistake
 
@@ -233,6 +252,8 @@ How long a person waits, by the length of the book. Measured on 2 January 2027 o
 
 - Nearly all of the first run is the reading back, by four workers at once, which is the most the program uses. A computer with fewer cores, or a busy one, takes longer. macOS counts up to 1.9 GB when memory it has compressed is included.
 - The first use also downloads the engine and the models, 40 MB on disk for French into English. That is not in these times.
+- Between two languages that are not English a line takes about twice as long, 0.20 s on the two books kept aside, so count on twenty minutes or more for 500 pages. It took up to 2.4 GB of memory.
+- `readback translate` followed by the reading back took 4.9 GB for a German book into French, as macOS counts it, because every worker kept four models. Models that are no longer needed are now let go, and it takes 3.0 GB.
 - Times on Windows were not measured.
 
 ## Not established
@@ -242,7 +263,7 @@ How long a person waits, by the length of the book. Measured on 2 January 2027 o
 | Accuracy on real mistakes | No person has reviewed a sample. See [Have a person check it](#have-a-person-check-it) |
 | Time a reader saves | No reader has been timed. The list holds 9% of the text, but a reader needs the lines around it too, and the mistakes outside the list stay unfound |
 | Accuracy with a paid AI model | These runs did not use one. The README has one small result from an earlier test |
-| Originals that are not in English, and other languages | Not tested |
+| Originals in other languages than English, German and French, and translations into others than the four here | Not tested |
 | Modern novels, and translations by today's large AI models | The books are from the 19th century, and the machine translations are the free engine's own |
 | The score as a probability | It is not one. It only puts the lines in order |
 
@@ -364,3 +385,4 @@ Add a line each time. The more often they are used, the less the numbers mean.
 | 2 January 2027 | All held-out books, once, to decide whether the new weights are kept. The rule was written first | The new weights were kept. Nothing was adjusted after the run |
 | 2 January 2027 | All held-out books once with the reading back, and the five published translations once without it, to count how often each grade holds a mistake | Nothing. The limits between the grades were fixed before |
 | 2 January 2027 | *Jane Eyre*, cut to three lengths, to measure time and memory only. No mistakes were planted, and only the number of listed places was seen | Nothing |
+| 2 January 2027 | First use of *Die Wahlverwandtschaften* and *Candide*, once with the reading back and once without it, for the numbers on originals that are not in English | Nothing |
