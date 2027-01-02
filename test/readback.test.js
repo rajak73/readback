@@ -138,6 +138,12 @@ test('chapters keep their places when the two books share no letters', () => {
   const r = align(thirds(b.en[0].paras), thirds(b.fr[0].paras.map((p) => p.map(cyrillic))));
   assert.deepEqual(r.chapters.map(({ a, b: to }) => [a, to]), [[[0], [0]], [[1], [1]], [[2], [2]]]);
 });
+test('a word that JavaScript also uses is a word like any other', async () => {
+  const book = (line) => ({ title: 'T', chapters: [{ title: 'A', front: false, paras: [line, ...Array.from({ length: 8 }, (_, i) => `Mary saw house number ${i + 3} by the river.`)] }] });
+  const r = await review(book('The constructor of the bridge had two sons.'), book('El constructor del puente tenía 2 hijos.'), { from: 'en', to: 'es' });
+  assert.equal(r.rows.length, 9); assert.equal(typeof root('constructor'), 'string'); assert.deepEqual(numbers('two constructor hats, constructor three'), [2, 3]);
+  const word = await readBook(makeZip([['word/document.xml', '<w:p><w:r><w:t>The &constructor; came.</w:t></w:r></w:p>']]), 'a.docx'); assert.deepEqual(word.chapters[0].paras, ['The &constructor; came.']);
+});
 test('the book itself teaches which words belong together', () => { const b = book(); const { links } = align(b.en, b.fr); assert.equal(links.get(root('garden'))[0].b, root('jardin')); assert.equal(links.get(root('mirror'))[0].b, root('miroir')); });
 test('a sentence left out is found', () => { const { row, kinds } = change(20, 1, null); assert.deepEqual(row.b, []); assert.deepEqual(kinds(row), ['missing']); assert.ok(row.chance > 0.5); });
 test('a paragraph left out is found', () => { const b = book(); b.fr[0].paras.splice(30, 1); const r = examine(align(b.en, b.fr)).rows.filter((x) => !x.b.length); assert.equal(r.length, 3); assert.ok(r.every((x) => x.para === 30 && x.whole)); });
