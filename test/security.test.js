@@ -73,7 +73,7 @@ test('results are private files, and the work file can be removed', async (t) =>
   const windows = process.platform === 'win32'; // it has no such file modes
 
   const first = run('check', 'book.txt', 'livre.txt', '--out', 'out');
-  assert.equal(first.status, 0, first.stderr); assert.match(first.stdout, /readback clean out/);
+  assert.equal(first.status, 0, first.stderr); assert.match(first.stdout, /cli\.js"? clean out\n/);
   assert.deepEqual((await readdir(join(home, 'out'))).sort(), ['report.html', 'work.jsonl']);
   if (!windows) assert.deepEqual([await mode('out'), await mode('out/report.html'), await mode('out/work.jsonl')], [0o700, 0o600, 0o600]);
   // Files from an earlier version were open to others. Another run closes them.
@@ -83,6 +83,10 @@ test('results are private files, and the work file can be removed', async (t) =>
 
   assert.equal(run('clean', 'out').status, 0);
   assert.deepEqual(await readdir(join(home, 'out')), ['report.html']);
+  // The command it shows can be copied as it is, whatever the book is called.
+  await writeFile(join(home, "Mary's été.txt"), 'The dog ran to Mary.'); const named = run('check', "Mary's été.txt", 'livre.txt');
+  const copied = spawnSync(named.stdout.match(/To remove it: (.+)/)[1], { cwd: home, encoding: 'utf8', shell: true });
+  assert.equal(copied.status, 0, copied.stderr); assert.deepEqual(await readdir(join(home, "Mary's été-fr")), ['report.html']);
   await writeFile(join(home, 'work.jsonl'), '{"someone":"else"}\n');
   const refused = run('clean', '.');
   assert.equal(refused.status, 1); assert.match(refused.stderr, /was not made by Readback/);
