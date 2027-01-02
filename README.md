@@ -18,7 +18,7 @@ node src/cli.js check book.docx translation.epub # makes report.html
 node src/cli.js translate book.docx --to fr      # translates first, then checks
 ```
 
-It reads .docx, .odt, .epub, .txt and .md. A Word file with tracked changes is read as if all of them were accepted. Comments and footnotes are left out. Results go into a folder next to your book, and a stopped job goes on where it was. `node src/cli.js clean folder` removes the work file it leaves there. A 500-page novel takes roughly ten minutes to read back on a 4-core machine.
+It reads .docx, .odt, .epub, .txt and .md. A Word file with tracked changes is read as if all of them were accepted. Comments and footnotes are left out. Results go into a folder next to your book, and a stopped job goes on where it was. `node src/cli.js clean folder` removes the work file it leaves there. A 500-page novel takes about ten minutes on a MacBook Air M1 and up to 2 GB of memory ([times](docs/EVALUATION.md#time-and-memory)).
 
 ### With a paid AI model
 
