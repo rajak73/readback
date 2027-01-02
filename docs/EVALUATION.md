@@ -421,7 +421,7 @@ The same seed plants the same mistakes. The numbers can still change when Mozill
 node scripts/human.js sheet book.txt translation.txt --to fr --out folder
 ```
 
-This writes `sheet.csv` with up to 100 lines from the list and 100 others, mixed. The reader answers yes or no for each line and is not told which lines were listed. That is in `key.json`, which you keep. The reader should be able to read both languages well and should not have seen Readback's report.
+This writes the Excel workbook `sheet.xlsx` with up to 100 lines from the list and 100 others, mixed. The reader answers yes or no for each line and is not told which lines were listed. That is in `key.json`, which you keep. If the reader sends back a CSV file, put it in the folder as `sheet.csv`. Then that one is counted. The reader should be able to read both languages well and should not have seen Readback's report.
 
 ```
 node scripts/human.js count folder

@@ -41,7 +41,7 @@ Ctrl+C stops a job. If you stop it, or the connection or your credit ends, give 
 ## What you get
 
 - **Lines to check:** the most doubtful first, each with your line, what the translation says in your language, and why it is on the list. Each carries a strong, a moderate or a weak sign. You mark it as fine or to fix, and can write a better wording and a comment. Everything an AI model reports and every break of your own word list is on it, however long that makes the list. If some lines could not be read back, the report says how many.
-- **A sheet for a native reader:** only the doubtful lines, so a paid reader does not have to read the whole book. The reader answers in any spreadsheet program, and you load the filled-in sheet back into the report.
+- **A sheet for a native reader:** only the doubtful lines, so a paid reader does not have to read the whole book. It is an Excel workbook. The reader answers in Excel or another spreadsheet program, and you load the filled-in sheet back into the report, as .xlsx or .csv.
 - **Names:** every form each name takes in the translation.
 - **The whole book:** side by side. Each line on the list can be seen where it stands.
 - **The translation** as .epub and .txt, when it was made here, and a word list you can edit and use again with `--words`.

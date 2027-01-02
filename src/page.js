@@ -8,13 +8,14 @@ const plain = (code, file) => {
   return output;
 };
 const CODE = ['src/zip.js', 'src/book.js', 'src/words.js', 'src/lexicon.js', 'src/align.js', 'src/weights.js', 'src/watch.js', 'src/checks.js', 'src/run.js'];
-const SHEET = 'src/sheet.js'; // used by the page itself, and not by the worker that compares the books
+const SHEET = ['src/workbook.js', 'src/sheet.js']; // used by the page itself, and not by the worker that compares the books
 
 export function page({ data = null, example = null, served = false } = {}) {
   // Each file keeps its own names, and passes on only what it exports.
   const owners = new Map();
   const part = (f) => {
-    const code = read(f); const names = [...code.matchAll(/^export (?:async )?(?:const|function) (\w+)/gm)].map((m) => m[1]);
+    const code = read(f); const names = [...code.matchAll(/^export (?:async )?(?:const|function\*?) (\w+)/gm)].map((m) => m[1]);
+    if (names.length !== code.match(/^export /gm)?.length) throw new Error(`An export of ${f} is written in a way the page does not know.`);
     for (const name of names) {
       const previous = owners.get(name);
       if (previous) throw new Error(`Duplicate export "${name}" in ${previous} and ${f}`);
@@ -24,7 +25,7 @@ export function page({ data = null, example = null, served = false } = {}) {
   };
   const parts = CODE.map(part);
   const app = plain(read('web/app.js'), 'web/app.js');
-  const script = `(() => {\n'use strict';\nconst EXAMPLE = ${safe(example)};\nfunction bookTools() {\n${parts.join('\n')}\nreturn { readBook, review };\n}\n${part(SHEET)}\n${app}\n})();`;
+  const script = `(() => {\n'use strict';\nconst EXAMPLE = ${safe(example)};\nfunction bookTools() {\n${parts.join('\n')}\nreturn { readBook, review, openZip, makeZip, spans, without, decode, escape };\n}\nconst { openZip, makeZip, spans, without, decode, escape } = bookTools();\n${SHEET.map(part).join('\n')}\n${app}\n})();`;
   if (/<\/script/i.test(script)) throw new Error('The code would close its own script tag.');
   return read('web/index.html').replace('<html lang="en">', () => `<html lang="en" data-served="${served ? 'yes' : 'no'}">`).replace('/*STYLE*/', () => read('web/style.css')).replace('id="data">null<', () => `id="data">${safe(data)}<`).replace('/*SCRIPT*/', () => script);
 }

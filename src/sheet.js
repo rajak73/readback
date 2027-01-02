@@ -1,10 +1,7 @@
 // The sheet for a person who reads the other language: made here, filled in with any spreadsheet program, and read back.
+import { toXlsx, fromXlsx, cellText } from './workbook.js';
 
-// A cell that starts like a formula would be run by a spreadsheet, so it gets an apostrophe.
-const cell = (x) => `"${String(x).replace(/^[=+@\t-]/, "'$&").replace(/"/g, '""')}"`;
-export const toCsv = (rows) => `\ufeff${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
-
-/** Reads a sheet, also after a spreadsheet program has saved it with semicolons or tabs. */
+/** Reads a sheet that a spreadsheet program has saved as CSV, with commas, semicolons or tabs. */
 export function fromCsv(text) {
   const first = text.slice(0, text.search(/\r?\n|$/)); const mark = [',', ';', '\t'].reduce((best, c) => (first.split(c).length > first.split(best).length ? c : best));
   const rows = [[]]; let at = text.startsWith('\ufeff') ? 1 : 0;
@@ -41,33 +38,45 @@ export function sheetOf(data, reviews, { all = true, language = (code) => code }
   }))];
 }
 
-/** The text of a sheet. Excel may save it as UTF-8, as UTF-16, or in the old code page of Windows or of the Mac. */
-function decode(bytes, data) {
-  if (bytes[0] === 0x50 && bytes[1] === 0x4b) throw new Error('This is a workbook, not a sheet in plain text. Open it and save it as CSV, then load that file.');
+/** The same as a workbook, for the reader or to keep. */
+export const sheetFile = (data, reviews, options) => toXlsx(sheetOf(data, reviews, options), { name: 'Lines to check', open: [HEAD.right, HEAD.better, HEAD.comment], choose: HEAD.right });
+
+/** The text of a CSV file. Excel may save it as UTF-8, as UTF-16, or in the old code page of Windows or of the Mac. */
+function textOf(bytes, data) {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { /* an old code page */ }
   // Only the letters tell the two apart, so the one that gives back more lines of the translation is right.
   const texts = ['windows-1252', 'macintosh'].map((name) => new TextDecoder(name).decode(bytes)); const [windows, mac] = texts.map((text) => data.list.filter((s) => text.includes(data.rows[s.rows[0]].b)).length);
   return texts[Number(mac > windows)];
 }
+const isHead = (cells) => cells.some((c) => c.trim() === HEAD.line);
+/** The rows of a saved sheet. */
+async function rowsOf(bytes, data) {
+  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new Error('This workbook is locked with a password, or comes from a very old Excel. Save it as .xlsx without a password, and load that file.');
+  // Someone may have added a sheet of their own.
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) { const sheets = await fromXlsx(bytes); return sheets.find((rows) => rows.some(isHead)) ?? sheets[0] ?? []; }
+  // Before there were workbooks, a cell that starts like a formula was saved with an apostrophe.
+  return fromCsv(textOf(bytes, data)).map((cells) => cells.map((c) => c.replace(/^'(?=[=+@\t-])/, '')));
+}
 // Only letters without accents and digits are compared, since a spreadsheet may change quotes, spaces and accents.
 const bare = (text) => text.toLowerCase().replace(/[^a-z\d]+/g, '');
-// A text without any such letter, in Russian for example, has to be the same as it is.
-const same = (x, y) => bare(x) === bare(y) && (bare(x) !== '' || x.trim() === y.trim());
+/** Whether a cell still has the text of the book. A text without any such letter, in Russian for example, has to be the same as it is. */
+function same(cell, text) { const [x, y] = [cell, text].map(cellText); return bare(x) === bare(y) && (bare(x) !== '' || x.trim() === y.trim()); }
 
 /**
  * Reads a filled-in sheet. Returns { reviews, answered, other }: reviews as sheetOf() takes them, with only the places the sheet says something about,
  * answered: how many those are, other: how many of its lines are not on the list of this report.
  */
-export function readSheet(bytes, data) {
-  const [head, ...lines] = fromCsv(decode(bytes, data));
+export async function readSheet(bytes, data) {
+  // Numbers puts the name of the table above the headings.
+  const rows = await rowsOf(bytes, data); const top = Math.max(0, rows.findIndex(isHead)); const head = rows[top] ?? []; const lines = rows.slice(top + 1);
   const at = Object.fromEntries(Object.entries(HEAD).map(([k, name]) => [k, head.findIndex((h) => h.trim() === name)]));
   const [original, translation] = ['Original', 'Translation'].map((name) => head.findIndex((h) => h.startsWith(`${name} (`)));
   const gone = Object.keys(HEAD).find((k) => at[k] < 0);
   if (gone || original < 0 || translation < 0) throw new Error(`This is not a sheet from a Readback report${gone ? `: it has no column “${HEAD[gone]}”` : ''}.`);
   const placeOf = new Map(data.list.flatMap((s, i) => s.rows.map((row) => [row, i]))); const said = new Map(); let other = 0;
   for (const cells of lines.filter((l) => l.some((c) => c.trim()))) {
-    const row = Number(cells[at.line]) - 1; const r = data.rows[row]; const text = (k) => (cells[at[k]] ?? '').trim().replace(/^'(?=[=+@\t-])/, '');
+    const row = Number(cells[at.line]) - 1; const r = data.rows[row]; const text = (k) => (cells[at[k]] ?? '').trim();
     if (!placeOf.has(row) || !same(cells[original] ?? '', r.a)) { other++; continue; }
     const place = placeOf.get(row); if (!said.has(place)) said.set(place, { answers: [], better: [], comment: [] });
     const s = said.get(place); const right = answer(text('right')); s.answers.push(right);

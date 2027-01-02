@@ -1,4 +1,4 @@
-// Reads and writes zip files, which is what .epub and .docx are. Works in Node and in a browser.
+// Reads and writes zip files, which is what .epub, .docx and .xlsx are. Works in Node and in a browser.
 const u16 = (b, i) => b[i] | (b[i + 1] << 8);
 const u32 = (b, i) => (u16(b, i) | (u16(b, i + 2) << 16)) >>> 0;
 const MAX = 200 * 1024 * 1024; // a novel is never this big, so a larger one is a mistake or a trap
@@ -30,7 +30,7 @@ export function openZip(bytes) {
   let end = bytes.length - 22;
   const stop = Math.max(0, end - 65536);
   while (end >= stop && u32(bytes, end) !== 0x06054b50) end--;
-  if (end < stop) throw new Error('This file is damaged, or is not really an .epub or .docx file.');
+  if (end < stop) throw new Error('This file is damaged, or is not really what its name says.');
   const entries = new Map();
   let at = u32(bytes, end + 16);
   for (let i = u16(bytes, end + 10); i > 0 && u32(bytes, at) === 0x02014b50; i--) {
