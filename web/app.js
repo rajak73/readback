@@ -15,7 +15,7 @@ const GRADE = { strong: 'Strong sign', moderate: 'Moderate sign', weak: 'Weak si
 const HELD = { read: { strong: 36, other: 9 }, plain: { strong: 44, other: 9 } };
 const KINDS = {
   missing: 'something missing', added: 'something added', repeated: 'something said twice', untranslated: 'a line left untranslated', name: 'a wrong name', number: 'a wrong number',
-  term: 'a break of your word list', opposite: 'an opposite word', not: 'a lost or new “not”', person: '“he” and “she” mixed up', question: 'a question changed', model: 'a mistake, by the AI model', unread: 'no answer from the AI model', meaning: 'other words than yours',
+  term: 'a break of your word list', opposite: 'an opposite or exchanged word', not: 'a lost or new “not”', person: '“he” and “she” mixed up', question: 'a question changed', model: 'a mistake, by the AI model', unread: 'no answer from the AI model', meaning: 'other words than yours',
 };
 
 function marked(text, list, kind) {
