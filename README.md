@@ -46,10 +46,10 @@ We put known mistakes into translations and counted how many were on the list of
 
 | Mistake, free version | Published translations of 1854 to 1891 | *Alice* translated by the free engine |
 |---|---|---|
-| Passage missing, added, repeated, moved, wrong or left in English | 734 of 880 (83%) | 302 of 320 (94%) |
-| Number or name changed | 135 of 220 (61%) | 65 of 80 (81%) |
-| One small word changed: "not", an opposite, he or she, a noun, a measure of time | 92 of 760 (12%) | 74 of 280 (26%) |
-| **All** | **961 of 1,860 (52%)** | **441 of 680 (65%)** |
+| Passage missing, added, repeated, moved, wrong or left in English | 738 of 880 (84%) | 306 of 320 (96%) |
+| Number or name changed | 135 of 220 (61%) | 67 of 80 (84%) |
+| One small word changed: "not", an opposite, he or she, a noun, a measure of time | 100 of 760 (13%) | 89 of 280 (32%) |
+| **All** | **973 of 1,860 (52%)** | **462 of 680 (68%)** |
 
 - The published translations are *Jane Eyre*, *Alice* and *Jekyll and Hyde*, from English into French, German, Italian or Spanish.
 - **The free version misses most small changes of meaning.** It compares words, and does not understand the sentence.

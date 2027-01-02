@@ -753,57 +753,64 @@ function pathThrough(A, B, know, ratio, onChapter) {
 return { unit, weights, match, split, align };
 })();
 const { WEIGHTS } = (() => {
-// How much each sign counts. Fitted on mistakes planted in two French versions of The War of the Worlds,
-// one by a person and one by a machine. "read" is used with a reading back, "plain" without one.
+// How much each sign counts. "read" is used with a reading back, "plain" without one. A sign that is not named here counts for nothing.
+// "node scripts/evaluate.js --fit" works these out from mistakes planted in the development books. docs/EVALUATION.md tells how they were chosen.
 const WEIGHTS = {
   read: {
-    start: -4.52,
-    lostZ: 0.31,
-    lostTop: 0.13,
-    newZ: 0.14,
-    swapNew: 0.87,
-    short: 2.09,
-    long: 1.27,
-    missing: 4.26,
-    missingLong: 2.64,
-    added: 1.2,
-    addedLong: 3.55,
-    opposite: 2.66,
-    repeated: 5.67,
-    notLost: 2.23,
-    number: 4.25,
-    person: 3.95,
-    numberNew: 0.43,
-    name: 4.89,
-    notNew: 0.29,
-    partMissing: 0.72,
-    untranslated: 6.29,
-    nameLost: 1.05,
-    question: 0.29,
-    nameNew: 2.26
+    start: -5.05,
+    added: 1.52,
+    addedLong: 4.05,
+    extraTop: 0.21,
+    extraZ: 0.05,
+    leftover: 0.32,
+    long: 2.62,
+    lostTop: 0.44,
+    lostZ: 0.16,
+    missing: 3.09,
+    missingLong: 3.77,
+    name: 3.24,
+    nameLost: 1.11,
+    nameNew: 0.57,
+    newTop: 0.34,
+    newZ: 0.03,
+    notLost: 2.06,
+    notNew: 0.27,
+    number: 3.69,
+    numberLost: 0.4,
+    numberNew: 0.99,
+    opposite: 2.46,
+    partMissing: 0.48,
+    person: 3.49,
+    question: 0.22,
+    repeated: 11.37,
+    short: 2.58,
+    swap: 0.1,
+    untranslated: 9.41
   },
   plain: {
-    start: -4.43,
-    lostZ: 0.25,
-    extraZ: 0.26,
-    lostTop: 0.4,
-    extraTop: 0.19,
-    swap: 0.65,
-    short: 2.41,
-    long: 1.05,
-    missing: 4.03,
-    missingLong: 2.79,
-    added: 1.24,
-    addedLong: 3.44,
-    repeated: 5.67,
-    name: 4.61,
-    partMissing: 0.58,
-    nameLost: 0.83,
-    untranslated: 6.1,
-    question: 0.39,
-    nameNew: 2.26,
-    number: 1.41,
-    numberNew: 0.77
+    start: -4.25,
+    added: 0.57,
+    addedLong: 4.25,
+    extraTop: 0.47,
+    extraZ: 0.19,
+    leftover: 1.07,
+    long: 2.06,
+    lostTop: 0.71,
+    lostZ: 0.04,
+    missing: 1.75,
+    missingLong: 4.1,
+    name: 2.38,
+    nameLost: 0.58,
+    nameNew: 0.66,
+    number: 1.96,
+    numberLost: 0.58,
+    partAdded: 0.03,
+    partMissing: 0.41,
+    question: 0.46,
+    repeated: 10.78,
+    short: 2.69,
+    swap: 0.13,
+    untranslated: 8.5
   }
 };
 
@@ -1037,7 +1044,7 @@ function similar(x, y) {
 
 return { namesIn, examine, clip, nameTable };
 })();
-const { withStore, translateBook, review, LIST } = (() => {
+const { withStore, translateBook, examineBooks, review, LIST } = (() => {
 // The whole job: translate if needed, read the translation back, match, check, and put the results in one object for the report.
 
 
@@ -1078,8 +1085,8 @@ async function translateBook(book, { engine, from, to, glossary, style, store = 
   return { book: { title: book.title, chapters: book.chapters.map((c, k) => ({ ...c, title: titles.get(c) ?? c.title, paras: texts[k] })).filter((c) => c.paras.length) }, glossary: glossary ?? [] };
 }
 
-/** Compares two books. engine: reads the translation back. judge: an AI model that also reads each pair. Both may be left out. */
-async function review(source, target, { from, to, engine, judge, glossary = [], store = new Map(), onProgress, signal } = {}) {
+/** Reads the translation back, matches the two books and examines every row. review() makes its list from what this returns. */
+async function examineBooks(source, target, { from, to, engine, glossary = [], store = new Map(), onProgress, signal } = {}) {
   signal?.throwIfAborted();
   const a = split(story(source)); const b = split(story(target)); let back;
   if (engine) {
@@ -1090,7 +1097,12 @@ async function review(source, target, { from, to, engine, judge, glossary = [], 
   const matched = align(a, b, back, onProgress); let notReadBack = 0;
   // The reader may give no answer for a line. What that line says is then unknown, not wrong.
   for (const r of matched.rows) if (r.back && r.b.some((s, i) => !r.back[i] && /[\p{L}\d]/u.test(s))) { r.back = undefined; notReadBack++; }
-  const found = examine(matched, { english: from === 'en', glossary });
+  return { found: examine(matched, { english: from === 'en', glossary }), a, b, notReadBack };
+}
+
+/** Compares two books. engine: reads the translation back. judge: an AI model that also reads each pair. Both may be left out. */
+async function review(source, target, { judge, ...options } = {}) {
+  const { from, to, engine, onProgress } = options; const { found, a, b, notReadBack } = await examineBooks(source, target, options);
   let judged = 0; let unread = 0;
   if (judge) {
     const pairs = found.rows.filter((r) => r.a.length && r.b.length);
@@ -1117,7 +1129,9 @@ function pack(found, a, about) {
   const read = about.judge && about.judged > 0;
   // What a model found and what breaks the author's own word list is always listed. Only the guesses made here are kept few.
   const told = (s) => s.rows.some((i) => found.rows[i].reasons.some((x) => x.kind === 'model' || x.kind === 'term'));
-  const guessed = (s) => s.chance >= (read ? LIST.read : LIST.floor) && s.rows.some((i) => found.rows[i].reasons.length);
+  // A model reads pairs, so it said nothing about a line that has no translation at all.
+  const least = (s) => (read && s.side !== 'missing' ? LIST.read : LIST.floor);
+  const guessed = (s) => s.chance >= least(s) && s.rows.some((i) => found.rows[i].reasons.length);
   let room = Math.max(20, Math.round(spots.length * LIST.share));
   const listed = spots.filter((s) => told(s) || guessed(s)).sort((x, y) => y.chance - x.chance).filter((s) => told(s) || room-- > 0);
   return {
@@ -1130,7 +1144,7 @@ function pack(found, a, about) {
   };
 }
 
-return { withStore, translateBook, review, LIST };
+return { withStore, translateBook, examineBooks, review, LIST };
 })();
 return { readBook, review };
 }

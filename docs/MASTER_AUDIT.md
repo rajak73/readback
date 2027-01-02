@@ -271,14 +271,14 @@ The new reader was compared with the old one on two EPUB and two text editions o
 
 ### Evaluation
 
-Step 3 of section 7 is done up to, but not including, the change of weights. [EVALUATION.md](EVALUATION.md) has the method and the results.
+Step 3 of section 7 is done, except that findings are not graded yet. [EVALUATION.md](EVALUATION.md) has the method and the results.
 
 | Gap in section 6 | What there is now |
 |---|---|
-| The same script made the mistakes for tuning and testing (1) | Development and held-out books, kept apart by a test. Four kinds of mistake and 53 hand-written cases that were never used for tuning. Apart from paragraphs in the wrong order, the new kinds are hardly found: 23 of 320 |
+| The same script made the mistakes for tuning and testing (1) | Development and held-out books, kept apart by a test. Four kinds of mistake and 53 hand-written cases that were never used for tuning. Apart from paragraphs in the wrong order, the new kinds are hardly found: 26 of 320 |
 | One language pair (2) | English to French, German, Italian and Spanish. Other originals are still not tested |
 | Rows that cannot be repeated (3) | Every number in the README's table can be repeated from public texts. The earlier test with an AI model, which the README tells of below the table, still cannot |
-| Fitting script missing (4) | Still missing. Weights were not changed |
+| Fitting script missing (4) | `node scripts/evaluate.js --fit`. The weights were fitted again on seven development books and `leftover` and `numberLost` have a weight now. They put more right places at the top of the list and find about as many mistakes as before. EVALUATION.md has the rule they had to pass and what got worse |
 | No mistakes marked by a person (6) | `scripts/human.js` prepares a blind sheet and counts it. Nobody has filled one in, so real accuracy and time saved are still not established |
 
 `scripts/evaluate.js` replaces `scripts/measure.js`. With the same mistakes on *Jane Eyre* it counts 143 of 260, where the old script counted 142. It uses the program's own list and the exact place of each mistake, and the old script matched texts.

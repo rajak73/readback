@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rates, range, atTop, add, fromSample } from '../scripts/metrics.js';
+import { rates, range, atTop, add, fromSample, signTest } from '../scripts/metrics.js';
 import { plant, LANGUAGES, FITTED, UNSEEN, HARMLESS } from '../scripts/plant.js';
-import { lay, follow, prepare, mistakes, chapters } from '../scripts/trial.js';
+import { lay, follow, prepare, signs, mistakes, chapters } from '../scripts/trial.js';
+import { fit, examples } from '../scripts/fit.js';
 import { draw, count, toCsv, fromCsv } from '../scripts/human.js';
 
 const near = (x, y) => assert.ok(Math.abs(x - y) < 0.001, `${x} is not ${y}`);
@@ -27,6 +28,7 @@ test('the rates are worked out from the counts', () => {
   const none = rates({ planted: 0, found: 0, listed: 0, right: 0, clean: 0, alarms: 0 }); assert.equal(none.recall, null); assert.equal(none.f1, null);
   assert.equal(atTop([true, false, true, true], 4), 0.75); assert.equal(atTop([true], 10), null, 'a list shorter than ten has no first ten');
   assert.deepEqual(add({ a: 1, b: { c: 2 } }, { a: 3, b: { d: 4 } }), { a: 4, b: { c: 2, d: 4 } });
+  near(signTest(10, 0), 0.002); near(signTest(0, 10), 0.002); near(signTest(16, 18), 0.864); assert.equal(signTest(5, 5), 1); assert.equal(signTest(0, 0), 1);
 });
 
 test('mistakes are planted one to a paragraph, at the places they are said to be', () => {
@@ -92,4 +94,27 @@ test('a reader is not told which lines were on the list, and the answers are cou
   let on = 0; let off = 0; for (const r of back.slice(1)) r[4] = key.listed[Number(r[0]) - 1] ? (on++ < 2 ? 'No' : 'yes') : (off++ === 0 ? 'no' : off === 10 ? 'not sure' : 'Yes');
   const c = count(back, key); assert.deepEqual([c.on.read, c.on.wrong, c.off.read, c.off.wrong, c.blank], [4, 2, 9, 1, 1]); near(c.precision, 0.5); near(c.recall, 2 / (2 + 46 / 9)); assert.ok(c.recallRange[0] < c.recall && c.recall < c.recallRange[1]);
   assert.equal(fromSample({ on: { lines: 4, read: 4, wrong: 2 }, off: { lines: 46, read: 0, wrong: 0 } }).recall, null, 'without the other lines nothing is known of what was missed');
+});
+
+test('the fit learns from the kinds it may learn from, and from nothing else', () => {
+  const rows = [{ name: 1 }, { short: 1 }, { short: 2 }, { lostZ: 1 }, { lostZ: 2 }, {}].map((features) => ({ features }));
+  const marks = [{ kind: 'name changed', rows: [0] }, { kind: 'paragraph left out', rows: [1, 2] }, { kind: 'two names exchanged', rows: [3] }, { kind: 'two sentences joined', rows: [4] }];
+  const got = examples(rows, marks); assert.deepEqual(got.map((x) => x.wrong), [1, 1, 1, 0], 'the unseen kind and the row without signs are left out, and the harmless change is a clean row');
+  near(got[0].weight, got[1].weight * 2); near(got[1].weight, got[2].weight); assert.equal(got[3].weight, 1);
+});
+
+test('the fit finds which signs tell a mistake from a clean line', () => {
+  const row = (wrong, signs) => ({ wrong, weight: 1, signs }); const many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const list = [...many(40, (i) => row(1, { clear: Number(i < 30), some: Number(i % 2), none: i % 4, against: 0 })), ...many(400, (i) => row(0, { clear: Number(i < 4), some: Number(i % 5 === 0), none: i % 4, against: Number(i % 2) }))];
+  const w = fit([list]); assert.ok(w.clear > w.some && w.some > 0.5, JSON.stringify(w)); assert.ok(!(w.none > 0.2)); assert.ok(!('against' in w), 'no weight is below zero'); assert.ok(w.start < 0);
+  const tenfold = fit([list.map((r) => ({ ...r, signs: { ...r.signs, clear: r.signs.clear * 10 } }))]); assert.ok(Math.abs(tenfold.clear * 10 - w.clear) < 0.1, 'a weight is for the sign as the program measures it');
+  // A long book does not count more than a short one.
+  const other = many(440, (i) => row(Number(i < 40), { clear: 0, some: 0, none: 0, against: 0, own: Number(i < 40) })); const once = fit([list, other]); const often = fit([list, [...other, ...other, ...other]]);
+  for (const k of Object.keys(once)) assert.ok(Math.abs(once[k] - often[k]) < 0.3 * Math.max(1, once[k]), `${k}: ${once[k]} and ${often[k]}`);
+});
+
+test('the signs of a spoiled book come with the rows each mistake touched', async () => {
+  const book = await own(); const { rows, marks } = await signs(book, 2, { per: 2 }); const { counts, marks: seen } = await mistakes(book, 2, { per: 2 });
+  assert.equal(marks.filter((m) => !(m.kind in HARMLESS)).length, counts.planted); assert.deepEqual(marks.map((m) => m.kind), seen.map((m) => m.kind));
+  const of = (kind) => marks.filter((m) => m.kind === kind).flatMap((m) => m.rows).map((i) => rows[i].features); assert.ok(of('sentence left out').some((f) => f.missing)); assert.ok(of('sentence said twice').some((f) => f.repeated)); assert.ok(of('sentence added').some((f) => f.added));
 });

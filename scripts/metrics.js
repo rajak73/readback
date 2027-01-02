@@ -44,3 +44,10 @@ export function fromSample({ on, off }) {
   const [p, q] = [on.wrong / on.read, off.wrong / off.read]; const [pr, qr] = [range(on.wrong, on.read), range(off.wrong, off.read)];
   return { precision: p, precisionRange: pr, missed: q, missedRange: qr, recall: guess(p, q), recallRange: [guess(pr[0], qr[1]), guess(pr[1], qr[0])] };
 }
+
+/** How likely a split as uneven as this is when neither way is better (two-sided sign test). more, fewer: cases that changed one way and the other. */
+export function signTest(more, fewer) {
+  const n = more + fewer; let one = 0.5 ** n; let sum = 0;
+  for (let i = 0; i <= Math.min(more, fewer); i++) { sum += one; one *= (n - i) / (i + 1); }
+  return Math.min(1, 2 * sum);
+}
