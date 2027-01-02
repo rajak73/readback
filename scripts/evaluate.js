@@ -3,6 +3,7 @@
 //   node scripts/evaluate.js --held-out                     the books kept aside for the numbers that are published
 //   node scripts/evaluate.js --cases                        the hand-written cases. Needs no download. --read has the engine read them again
 //   node scripts/evaluate.js book.txt translation.txt --to fr   a pair of your own
+//   node scripts/evaluate.js --fit                          fits the weights on the development books, and tests each book with what the others gave. Changes no file
 // --only a,b: some of the books. --seeds 5: how many times each book is spoiled anew. --plain: without the reading back. --out file.json: keep the counts.
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -12,9 +13,11 @@ import { cpus } from 'node:os';
 import { readBook } from '../src/book.js';
 import { translateBook, withStore, LIST } from '../src/run.js';
 import { localEngine, FOLDER } from '../src/engine-local.js';
-import { prepare, newLines, mistakes, chapters } from './trial.js';
-import { add, rates, atTop } from './metrics.js';
-import { FITTED, UNSEEN } from './plant.js';
+import { WEIGHTS } from '../src/weights.js';
+import { prepare, newLines, signs, mistakes, chapters } from './trial.js';
+import { add, rates, atTop, signTest } from './metrics.js';
+import { FITTED, UNSEEN, HARMLESS } from './plant.js';
+import { fit, examples } from './fit.js';
 import { cases, readCases } from './cases.js';
 
 const HOME = join(FOLDER, 'evaluation');
@@ -65,19 +68,52 @@ function freeEngine() {
   };
 }
 
-async function evaluateBook({ id, source, target, to, engine, seeds }) {
-  const store = await openStore(id); const all = Array.from({ length: seeds }, (_, i) => i + 1); let sum; const hits = []; let ms = 0;
-  if (!target) ({ book: target } = await translateBook(source, { engine, from: 'en', to, store }));
+const upTo = (n) => Array.from({ length: n }, (_, i) => i + 1);
+
+/** A book ready for its runs, with every line read back that any of them will need. */
+async function open({ id, source, target, to, engine, translator = engine, seeds }) {
+  const store = await openStore(id);
+  if (!target) ({ book: target } = await translateBook(source, { engine: translator, from: 'en', to, store }));
   note(`${id}: reading and matching`);
-  const book = await prepare(source, target, { from: 'en', to, engine, store }); const { clean } = book;
+  const book = await prepare(source, target, { from: 'en', to, engine, store });
   // The same key as review() uses, so that it finds every line read.
-  if (engine) { await withStore(all.flatMap((seed) => newLines(book, seed)), store, `${engine.name}|${to}|en`, (part) => engine.translate(part, { from: to, to: 'en' })); await engine.rest(); }
-  for (const seed of all) {
+  if (engine) { await withStore(upTo(seeds).flatMap((seed) => newLines(book, seed)), store, `${engine.name}|${to}|en`, (part) => engine.translate(part, { from: to, to: 'en' })); await engine.rest(); }
+  return book;
+}
+
+/** Spoils the book once for each seed, and adds up what is found. */
+async function spoilAll(id, book, seeds) {
+  let sum; const hits = []; const marks = []; let time = 0;
+  for (const seed of upTo(seeds)) {
     note(`${id}: run ${seed} of ${seeds}`);
-    const { hits: h, ms: t, lines, ...rest } = await mistakes(book, seed); hits.push(h); ms += t; sum = add(sum, rest);
+    const { hits: h, marks: m, ms, lines, ...rest } = await mistakes(book, seed); hits.push(h); marks.push(...m); time += ms; sum = add(sum, rest);
   }
+  return { ...sum, hits, marks, msToCheck: time / seeds };
+}
+
+async function evaluateBook({ id, to, seeds, ...rest }) {
+  const book = await open({ id, to, seeds, ...rest }); const { clean } = book; const { marks, msToCheck, ...sum } = await spoilAll(id, book, seeds);
   note(`${id}: chapters`);
-  return { to, lines: clean.data.rows.length, listedClean: clean.listed.size, seeds, ...sum, hits, chapters: await chapters(book), msToCheck: ms / seeds };
+  return { to, lines: clean.data.rows.length, listedClean: clean.listed.size, seeds, ...sum, chapters: await chapters(book), msToCheck };
+}
+
+/** Fits the weights on all but one of the works and measures that one with them, for each work in turn. Then fits them on all. */
+async function fitWeights(books, mode, seeds) {
+  const now = { ...WEIGHTS[mode] }; const use = (w) => { for (const k of Object.keys(WEIGHTS[mode])) delete WEIGHTS[mode][k]; Object.assign(WEIGHTS[mode], w); };
+  for (const b of books) { note(`${b.id}: signs`); b.examples = []; for (const seed of upTo(seeds)) { const { rows, marks } = await signs(b.book, seed); b.examples.push(...examples(rows, marks)); } }
+  const before = []; const after = [];
+  for (const b of books) {
+    before.push(await spoilAll(b.id, b.book, seeds));
+    use(fit(books.filter((x) => x.work !== b.work).map((x) => x.examples))); after.push(await spoilAll(b.id, b.book, seeds)); use(now);
+    console.log(`${b.id.padEnd(30)} ${ofAll(before.at(-1).counts)}, with weights from the other works ${ofAll(after.at(-1).counts)}`);
+  }
+  show('With the present weights', pool(before)); show('Each book with weights from the other works', pool(after)); console.log('');
+  const was = before.flatMap((r) => r.marks); const is = after.flatMap((r) => r.marks);
+  for (const [name, kinds] of Object.entries({ 'Kinds the weights are fitted on': FITTED, 'Kinds never used for fitting': UNSEEN, 'Harmless changes': HARMLESS })) {
+    const of = was.flatMap((m, i) => (m.kind in kinds ? [is[i].listed - m.listed] : [])); const more = of.filter((x) => x > 0).length; const fewer = of.filter((x) => x < 0).length;
+    console.log(`${name}: ${more} listed that were not, ${fewer} no longer listed, p = ${signTest(more, fewer).toFixed(3)}`);
+  }
+  console.log(`\nFitted on all of them, "${mode}":\n${JSON.stringify(fit(books.map((b) => b.examples)), null, 2)}`);
 }
 
 const sumOf = (kinds, names) => Object.keys(names).map((k) => kinds[k]).filter(Boolean).reduce(add, { planted: 0, found: 0 });
@@ -99,20 +135,24 @@ function show(title, r) {
 const pool = (list) => ({ ...list.map(({ counts, kinds, harmless: h, text }) => ({ counts, kinds, harmless: h, text })).reduce(add), hits: list.flatMap((r) => r.hits) });
 
 async function main() {
-  const { values: o, positionals: files } = parseArgs({ allowPositionals: true, options: { 'held-out': { type: 'boolean' }, cases: { type: 'boolean' }, read: { type: 'boolean' }, plain: { type: 'boolean' }, only: { type: 'string' }, seeds: { type: 'string', default: '5' }, to: { type: 'string' }, out: { type: 'string' } } });
+  const { values: o, positionals: files } = parseArgs({ allowPositionals: true, options: { 'held-out': { type: 'boolean' }, cases: { type: 'boolean' }, read: { type: 'boolean' }, plain: { type: 'boolean' }, fit: { type: 'boolean' }, only: { type: 'string' }, seeds: { type: 'string', default: '5' }, to: { type: 'string' }, out: { type: 'string' } } });
   if (o.cases) { if (o.read) await readCases(note); await showCases(await cases()); return; }
   if (files.length && (files.length !== 2 || !o.to)) throw new Error('Give an English book, its translation, and the language of the translation, as in: book.txt traduction.txt --to fr');
   const { books } = JSON.parse(await readFile(new URL('../test/fixtures/evaluation/books.json', import.meta.url), 'utf8')); const split = o['held-out'] ? 'held-out' : 'development';
   const wanted = files.length ? [{ id: 'own', to: o.to, files }] : books.filter((b) => b.split === split && (!o.only || o.only.split(',').includes(b.id)));
   if (!wanted.length) throw new Error(`There is no such book among the ${split} ones.`);
-  const engine = o.plain ? null : freeEngine(); const results = {};
+  if (o.fit && (split !== 'development' || files.length)) throw new Error('The weights are fitted on the development books only.');
+  // The fit without readings needs every development book, those the engine translated too.
+  const translator = o.plain && !o.fit ? null : freeEngine(); const engine = o.plain ? null : translator; const results = {}; const ready = []; const seeds = Number(o.seeds);
   try {
     for (const b of wanted) {
       const [source, target] = b.files ? await Promise.all(b.files.map(async (f) => read(await readFile(f), f))) : [await gutenberg(b.original), b.translation.machine ? null : await gutenberg(b.translation)];
-      if (!target && !engine) { note(`${b.id}: left out, since a machine translation needs the engine.`); continue; }
-      results[b.id] = await evaluateBook({ id: b.id, source, target, to: b.to, engine, seeds: Number(o.seeds) }); show(`${b.id} (en to ${b.to}), ${results[b.id].lines} lines, ${o.seeds} times`, results[b.id]);
+      if (!target && !translator) { note(`${b.id}: left out, since a machine translation needs the engine.`); continue; }
+      if (o.fit) { ready.push({ id: b.id, work: b.work, book: await open({ id: b.id, source, target, to: b.to, engine, translator, seeds }) }); continue; }
+      results[b.id] = await evaluateBook({ id: b.id, source, target, to: b.to, engine, seeds }); show(`${b.id} (en to ${b.to}), ${results[b.id].lines} lines, ${seeds} times`, results[b.id]);
     }
-  } finally { await engine?.rest(); }
+  } finally { await translator?.rest(); }
+  if (o.fit) { await fitWeights(ready, engine ? 'read' : 'plain', seeds); return; }
   const all = Object.values(results);
   if (all.length > 1) show(`All ${all.length} together`, pool(all));
   const run = { split: files.length ? 'own' : split, readingBack: Boolean(engine), share: LIST.share, node: process.version, cpu: cpus()[0]?.model, peakMemoryMB: Math.round(process.resourceUsage().maxRSS / 1024), engine: engine?.spent };

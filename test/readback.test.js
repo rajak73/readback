@@ -170,7 +170,11 @@ test('the fast comparison gives what comparing word by word gives', () => {
   }
 });
 test('the book itself teaches which words belong together', () => { const b = book(); const { links } = align(b.en, b.fr); assert.equal(links.get(root('garden'))[0].b, root('jardin')); assert.equal(links.get(root('mirror'))[0].b, root('miroir')); });
-test('a sentence left out is found', () => { const { row, kinds } = change(20, 1, null); assert.deepEqual(row.b, []); assert.deepEqual(kinds(row), ['missing']); assert.ok(row.chance > 0.5); });
+test('a sentence left out is found', () => { const { found, row, kinds } = change(20, 1, null); assert.deepEqual(row.b, []); assert.deepEqual(kinds(row), ['missing']); assert.ok(found.rows.every((r) => r === row || r.chance < row.chance), 'no right line looks as doubtful'); });
+test('a short sentence left out stays on the list when a model has read the rest', async () => {
+  const b = book(); const source = asBook(b.en); b.fr[0].paras[20].splice(1, 1); const judge = { name: 'm', judge: async (pairs) => ({ problems: pairs.map(() => null), unread: [] }) };
+  const r = await review(source, asBook(b.fr), { from: 'en', to: 'fr', engine: fake(), judge }); assert.deepEqual(r.list.map((s) => r.rows[s.rows[0]].a), [b.en[0].paras[20][1]]); assert.equal(r.list[0].side, 'missing');
+});
 test('a paragraph left out is found', () => { const b = book(); b.fr[0].paras.splice(30, 1); const r = examine(align(b.en, b.fr)).rows.filter((x) => !x.b.length); assert.equal(r.length, 3); assert.ok(r.every((x) => x.para === 30 && x.whole)); });
 test('a sentence that was put in is found', () => { const b = book(); b.fr[0].paras[12].push('Un éléphant vert dansait sur le toit du musée.'); const r = examine(align(b.en, b.fr)).rows.filter((x) => !x.a.length); assert.equal(r.length, 1); assert.match(r[0].b[0], /éléphant/); });
 test('a changed name, number, "not" and opposite are named in plain words', () => {

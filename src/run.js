@@ -38,8 +38,8 @@ export async function translateBook(book, { engine, from, to, glossary, style, s
   return { book: { title: book.title, chapters: book.chapters.map((c, k) => ({ ...c, title: titles.get(c) ?? c.title, paras: texts[k] })).filter((c) => c.paras.length) }, glossary: glossary ?? [] };
 }
 
-/** Compares two books. engine: reads the translation back. judge: an AI model that also reads each pair. Both may be left out. */
-export async function review(source, target, { from, to, engine, judge, glossary = [], store = new Map(), onProgress, signal } = {}) {
+/** Reads the translation back, matches the two books and examines every row. review() makes its list from what this returns. */
+export async function examineBooks(source, target, { from, to, engine, glossary = [], store = new Map(), onProgress, signal } = {}) {
   signal?.throwIfAborted();
   const a = split(story(source)); const b = split(story(target)); let back;
   if (engine) {
@@ -50,7 +50,12 @@ export async function review(source, target, { from, to, engine, judge, glossary
   const matched = align(a, b, back, onProgress); let notReadBack = 0;
   // The reader may give no answer for a line. What that line says is then unknown, not wrong.
   for (const r of matched.rows) if (r.back && r.b.some((s, i) => !r.back[i] && /[\p{L}\d]/u.test(s))) { r.back = undefined; notReadBack++; }
-  const found = examine(matched, { english: from === 'en', glossary });
+  return { found: examine(matched, { english: from === 'en', glossary }), a, b, notReadBack };
+}
+
+/** Compares two books. engine: reads the translation back. judge: an AI model that also reads each pair. Both may be left out. */
+export async function review(source, target, { judge, ...options } = {}) {
+  const { from, to, engine, onProgress } = options; const { found, a, b, notReadBack } = await examineBooks(source, target, options);
   let judged = 0; let unread = 0;
   if (judge) {
     const pairs = found.rows.filter((r) => r.a.length && r.b.length);
@@ -77,7 +82,9 @@ function pack(found, a, about) {
   const read = about.judge && about.judged > 0;
   // What a model found and what breaks the author's own word list is always listed. Only the guesses made here are kept few.
   const told = (s) => s.rows.some((i) => found.rows[i].reasons.some((x) => x.kind === 'model' || x.kind === 'term'));
-  const guessed = (s) => s.chance >= (read ? LIST.read : LIST.floor) && s.rows.some((i) => found.rows[i].reasons.length);
+  // A model reads pairs, so it said nothing about a line that has no translation at all.
+  const least = (s) => (read && s.side !== 'missing' ? LIST.read : LIST.floor);
+  const guessed = (s) => s.chance >= least(s) && s.rows.some((i) => found.rows[i].reasons.length);
   let room = Math.max(20, Math.round(spots.length * LIST.share));
   const listed = spots.filter((s) => told(s) || guessed(s)).sort((x, y) => y.chance - x.chance).filter((s) => told(s) || room-- > 0);
   return {

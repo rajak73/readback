@@ -1,5 +1,5 @@
 // Runs the product on a book with known mistakes in it, and counts what its list holds. It uses review(), the same call the program makes.
-import { review } from '../src/run.js';
+import { review, examineBooks } from '../src/run.js';
 import { namesIn } from '../src/checks.js';
 import { sentences } from '../src/words.js';
 import { plant, random, FITTED, UNSEEN, HARMLESS } from './plant.js';
@@ -44,8 +44,8 @@ export function follow(texts, lines) {
 /** Everything that stays the same between the runs on one book. options: what review() takes. */
 export async function prepare(source, target, options) {
   const original = lay(slots(source)); const places = slots(target);
-  const run = async (book) => {
-    const text = lay(book); const data = await review({ title: '', chapters: original.chapters }, { title: '', chapters: text.chapters }, options);
+  const run = async (book, look = review) => {
+    const text = lay(book); const data = await look({ title: '', chapters: original.chapters }, { title: '', chapters: text.chapters }, options);
     const a = follow(data.rows.map((r) => r.a), original.lines); const b = follow(data.rows.map((r) => r.b), text.lines);
     const rowOfA = a.flatMap((list, row) => list.map(() => row)); const rowOfB = b.flatMap((list, row) => list.map(() => row));
     return { data, a, text, rowOfA, rowOfB, listed: new Set(data.list.flatMap((s) => s.rows)) };
@@ -79,20 +79,32 @@ function spoil(book, seed, { kinds = { ...FITTED, ...UNSEEN, ...HARMLESS }, per 
 /** The lines of a spoiled book that are not in the book itself, so that they can all be read back in one go. */
 export function newLines(book, seed) { const old = new Set(book.clean.text.lines); return lay(spoil(book, seed).book).lines.filter((s) => !old.has(s)); }
 
+/** A spoiled book after the run: what came out, and for each mistake or harmless change its kind and the rows it touched. */
+async function spoiled(book, seed, how, look) {
+  const { book: text, planted } = spoil(book, seed, how); const start = performance.now(); const r = await book.run(text, look);
+  return { r, ms: performance.now() - start, marks: planted.map((p) => ({ kind: p.kind, at: p, rows: [...touched(book, r, p)] })) };
+}
+
+/** The rows of a spoiled book with their signs, and which of them each mistake touched: what scripts/fit.js learns from. No list is made. */
+export async function signs(book, seed, how) {
+  const look = async (...given) => ({ rows: (await examineBooks(...given)).found.rows.map((r) => ({ a: r.a.join(' '), b: r.b.join(' '), features: r.features })), list: [] });
+  const { r, marks } = await spoiled(book, seed, how, look); return { rows: r.data.rows, marks };
+}
+
 /** Plants mistakes and harmless changes, and counts what is listed. Returns plain counts that add() can sum over several seeds. */
 export async function mistakes(book, seed, how) {
-  const { book: spoiled, planted } = spoil(book, seed, how); const start = performance.now(); const r = await book.run(spoiled); const ms = performance.now() - start;
-  const bad = new Set(); const kinds = {}; const harmless = {}; const on = (x, p) => Number([...touched(book, x, p)].some((row) => x.listed.has(row)));
-  for (const p of planted) {
-    if (HARMLESS[p.kind]) { harmless[p.kind] = add(harmless[p.kind], { changed: 1, listed: on(r, p), listedBefore: on(book.clean, p) }); continue; }
-    for (const row of touched(book, r, p)) bad.add(row);
-    kinds[p.kind] = add(kinds[p.kind], { planted: 1, found: on(r, p) });
+  const { r, ms, marks } = await spoiled(book, seed, how);
+  const bad = new Set(); const kinds = {}; const harmless = {}; const on = (x, rows) => Number(rows.some((row) => x.listed.has(row)));
+  for (const { kind, at, rows } of marks) {
+    if (HARMLESS[kind]) { harmless[kind] = add(harmless[kind], { changed: 1, listed: on(r, rows), listedBefore: on(book.clean, [...touched(book, book.clean, at)]) }); continue; }
+    for (const row of rows) bad.add(row);
+    kinds[kind] = add(kinds[kind], { planted: 1, found: on(r, rows) });
   }
   const hits = r.data.list.map((s) => s.rows.some((x) => bad.has(x))); const size = (x) => x.a.length + x.b.length;
   const sum = Object.values(kinds).reduce(add, { planted: 0, found: 0 });
   return {
     counts: { ...sum, listed: hits.length, right: hits.filter(Boolean).length, clean: r.data.rows.length - bad.size, alarms: [...r.listed].filter((x) => !bad.has(x)).length },
-    kinds, harmless, hits, lines: r.data.rows.length, ms,
+    kinds, harmless, hits, marks: marks.map(({ kind, rows }) => ({ kind, listed: on(r, rows) })), lines: r.data.rows.length, ms,
     text: { listed: [...r.listed].reduce((n, x) => n + size(r.data.rows[x]), 0), all: r.data.rows.reduce((n, x) => n + size(x), 0) },
   };
 }
