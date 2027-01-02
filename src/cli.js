@@ -7,6 +7,7 @@ import { readBook, toEpub, toText } from './book.js';
 import { translateBook, review } from './run.js';
 import { localEngine } from './engine-local.js';
 import { llmEngine, PROVIDERS, languageName } from './engine-llm.js';
+import { estimate, dollars, PRICED } from './cost.js';
 import { page, allowed } from './page.js';
 
 const HELP = `readback                                     open the page on this computer
@@ -23,7 +24,9 @@ readback clean folder                        remove the work file left in a resu
   --words words.csv      your own word list: original,translation on each line
   --style "text"         what the translator should know about your voice
   --port number          port for the local page (default: any free port)
-  --yes                  do not stop to show how much text goes to the paid model
+  --yes                  do not stop to show what goes to the paid model and its price
+
+Ctrl+C stops a job. The same command, given again, goes on where it was.
 
 Without --provider everything runs on this computer, free. That translation is
 rough. It is good enough to read back a book, not to publish one.`;
@@ -61,7 +64,10 @@ async function openStore(path) {
   await chmod(path, 0o600).catch(() => { /* there is no such file yet */ });
   const map = new Map(); let fresh = [];
   for (const line of (await readFile(path, 'utf8').catch(() => '')).split('\n')) { try { const [k, v] = JSON.parse(line); map.set(k, v); } catch { /* a line cut short when the job stopped */ } }
-  return { get: (k) => map.get(k), set: (k, v) => { map.set(k, v); fresh.push(JSON.stringify([k, v])); }, async save() { if (fresh.length) await appendFile(path, `${fresh.join('\n')}\n`, { mode: 0o600 }); fresh = []; } };
+  return {
+    get size() { return map.size; }, get: (k) => map.get(k), set: (k, v) => { map.set(k, v); fresh.push(JSON.stringify([k, v])); },
+    async save() { const lines = fresh; fresh = []; if (lines.length) await appendFile(path, `${lines.join('\n')}\n`, { mode: 0o600 }); },
+  };
 }
 /** Removes the work file, and only if this tool made it. */
 async function clean(folder) {
@@ -73,6 +79,22 @@ async function clean(folder) {
 }
 const list = (csv) => csv.split(/\r?\n/).map((l) => l.split(/[,;\t]/).map((x) => x.trim().replace(/^"|"$/g, ''))).filter(([a, b]) => a && b).map(([from, to]) => ({ from, to }));
 
+/** What is about to go to a paid model, and what that may cost. */
+function announce(paid, { job, source, target, begun }) {
+  const start = 'Run the same command with --yes to start.';
+  if (job === 'check' && !o.judge) return `Without --judge, ${paid.name} gets nothing, unless the free reader cannot be loaded. Then the whole translation goes there to be read back, and you pay for that.\n${start}`;
+  const words = source.chapters.flatMap((c) => c.paras).join(' ').split(/\s+/).length;
+  const tokens = estimate(source, target); const price = dollars(paid, tokens); const [read, written] = tokens.map((n) => Math.ceil(n / 1000).toLocaleString('en'));
+  return `Your book has ${words.toLocaleString('en')} words. ${job === 'translate' ? 'Translating and checking' : 'Checking'} it sends about ${read} thousand tokens to ${paid.name}, and gets about ${written} thousand back.
+${price === null ? 'The price of this model is not known here.' : `That is about $${price.toFixed(2)} at the prices of ${PRICED}.`} What the model uses to think is billed too and not counted here, so expect to pay more.${begun ? `\nLines already in ${WORK} are not sent again, so it may also be less.` : ''}
+You pay the provider for this. The text of your book goes to them.\n${start}`;
+}
+/** What was really used. Requests that were broken off are not in it, because no count came back. */
+function spent(paid) {
+  const [read, written] = paid.used.map((n) => n.toLocaleString('en')); const price = dollars(paid, paid.used);
+  return `${paid.name} read ${read} tokens and wrote ${written}, thinking included.${price === null ? '' : ` That is about $${price.toFixed(2)}.`}`;
+}
+
 async function main() {
   if (o.help || (job && !['check', 'translate', 'clean'].includes(job))) { console.log(HELP); process.exitCode = o.help ? 0 : 1; return; }
   if (!job) return serve();
@@ -80,38 +102,42 @@ async function main() {
   if (job === 'clean') return clean(first);
   if (o.from === o.to) throw new Error('The two languages are the same.');
   const source = await readBook(await readFile(first), first);
+  let target = job === 'check' ? await readBook(await readFile(second), second) : undefined;
   const out = o.out ?? join(dirname(first), `${basename(first).replace(/\.\w+$/, '')}-${o.to}`); await mkdir(out, { recursive: true, mode: 0o700 });
-  const store = await openStore(join(out, WORK));
+  const work = join(out, WORK); const store = await openStore(work);
   const paid = o.provider && llmEngine({ provider: o.provider, key: process.env[PROVIDERS[o.provider]?.key], model: o.model, base: o.url });
   if (o.judge && !paid) throw new Error('--judge needs --provider.');
-  if (paid && !o.yes) {
-    const words = source.chapters.flatMap((c) => c.paras).join(' ').split(/\s+/).length; const once = Math.round(words * 1.5 / 1000);
-    console.log(`Your book has ${words.toLocaleString('en')} words. ${job === 'translate' ? 'Translating and checking' : 'Checking'} it sends about ${(once * (job === 'translate' ? 3.5 : 2.5)).toFixed(0)} thousand tokens to ${paid.name}, and gets about ${(once * (job === 'translate' ? 2 : 0.4)).toFixed(0)} thousand back, plus what the model uses to think. You pay the provider for this. The text of your book goes to them.\nRun the same command with --yes to start.`); return;
-  }
+  if (paid && !o.yes) { console.log(announce(paid, { job, source, target, begun: store.size > 0 })); return; }
   let free; const local = async () => (free ??= await localEngine({ say }));
   let glossary = o.words ? list(await readFile(o.words, 'utf8')) : undefined;
+  const stop = new AbortController(); const { signal } = stop;
+  process.once('SIGINT', () => { say('Stopping. Press Ctrl+C again to quit at once.\n'); stop.abort(new Error('Stopped.')); free?.close(); });
   try {
-    let target;
     if (job === 'translate') {
-      const made = await translateBook(source, { engine: paid || await local(), from: o.from, to: o.to, glossary, style: o.style, store, onProgress: progress });
+      const made = await translateBook(source, { engine: paid || await local(), from: o.from, to: o.to, glossary, style: o.style, store, signal, onProgress: progress });
       target = made.book; glossary = made.glossary;
       await put(join(out, 'translation.epub'), toEpub(target, o.to)); await put(join(out, 'translation.txt'), toText(target));
       if (glossary.length) await put(join(out, 'words.csv'), `${glossary.map((g) => `${g.from},${g.to}`).join('\n')}\n`);
-    } else target = await readBook(await readFile(second), second);
+    }
     // Prefer a separate reader: the model that wrote the translation might repair its own slips.
     let reader = null;
     try {
       reader = await local();
       if (paid) await reader.translate([], { from: o.to, to: o.from });
-    } catch (e) { if (!paid) throw e; say(`${e.message} The paid model reads the book back instead.\n`); reader = paid; }
-    const data = await review(source, target, { from: o.from, to: o.to, engine: reader, judge: paid && (o.judge || job === 'translate') ? paid : undefined, glossary: o.words ? glossary : [], store, onProgress: progress });
+    } catch (e) { if (!paid || signal.aborted) throw e; say(`${e.message} The paid model reads the book back instead.\n`); reader = paid; }
+    const data = await review(source, target, { from: o.from, to: o.to, engine: reader, judge: paid && (o.judge || job === 'translate') ? paid : undefined, glossary: o.words ? glossary : [], store, signal, onProgress: progress });
     await put(join(out, 'report.html'), page({ data }));
     say(''); console.log(`${data.list.length} spots to check in ${data.about.lines} lines. Open ${join(out, 'report.html')}`);
     if (data.about.notReadBack) console.log(`${data.about.notReadBack} of these lines could not be read back, so they were checked less closely. Run the same command again to try them once more.`);
     console.log(`${WORK} in that folder keeps lines of your book, so that running this again is quick. To remove it: readback clean ${out}`);
     if (job === 'translate' && !paid) console.log(`This ${languageName(o.to)} is a rough machine draft. Do not publish it.`);
-    if (paid) console.log(`${paid.name} read ${paid.used[0]} tokens and wrote ${paid.used[1]}.`);
-  } finally { await store.save(); await free?.close(); }
+  } catch (error) {
+    const e = signal.aborted ? signal.reason : error;
+    throw store.size ? new Error(`${e.message}\nWhat is finished is kept in ${work}. Run the same command again to go on from there.`, { cause: e }) : e;
+  } finally {
+    await store.save(); await free?.close();
+    if (paid?.used.some(Boolean)) { say(''); console.log(spent(paid)); }
+  }
 }
 
 /** The page on this computer only. Other machines and other websites are refused. */
@@ -156,6 +182,12 @@ async function serve() {
     }
     finally { if (over) { active = undefined; over(); } if (!res.destroyed) res.end(); }
   });
-  server.listen(Number(o.port), '127.0.0.1', () => console.log(`Open http://127.0.0.1:${server.address().port} in your browser. Press Ctrl+C here to stop.`));
+  const port = Number(o.port);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`--port needs a number from 0 to 65535, not "${o.port}".`);
+  await new Promise((ready, fail) => { server.once('error', fail); server.listen(port, '127.0.0.1', ready); }).catch((e) => {
+    const why = { EADDRINUSE: 'is already in use', EACCES: 'may not be used by this account' }[e.code];
+    throw why ? new Error(`Port ${port} ${why}. Choose another with --port, or leave --port out for any free one.`) : e;
+  });
+  console.log(`Open http://127.0.0.1:${server.address().port} in your browser. Press Ctrl+C here to stop.`);
 }
 if (parsed) main().catch((e) => { say(''); console.error(e.code === 'ENOENT' ? `There is no file at ${e.path}.` : e.message); process.exitCode = 1; });

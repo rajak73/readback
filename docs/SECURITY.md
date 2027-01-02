@@ -21,7 +21,9 @@ An unpublished manuscript, and the key to a paid AI model. It reads files that m
 | Other accounts on the computer reading results | Files are created for the owner only (mode 0600) | `security.test.js` |
 | The book or key sent without encryption | `http://` addresses are refused, except on this computer | `security.test.js` |
 | A provider passing the request on to another address | Redirects are not followed | `security.test.js` |
-| A key shown in an error message | It is replaced before the message is shown | `security.test.js` |
+| A key shown in an error message | It is replaced before the message is cut to length and shown | `security.test.js`, `provider.test.js` |
+| A provider that never answers, or answers nonsense | A request ends after 290 seconds, and its lines are asked for once more, in two halves. An unreadable answer is asked for only once more, because it may be billed | `provider.test.js` |
+| Paying on after something went wrong | After a failure no new request is sent. What came back is kept and not sent again | `provider.test.js` |
 | A changed engine download | The engine must match a SHA-256 in the code | By design |
 | A dead translation thread | The job ends with an error, and is never reported as finished | `engine-local.test.js` |
 

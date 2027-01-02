@@ -1067,18 +1067,25 @@ const { withStore, translateBook, examineBooks, review, LIST, GRADES } = (() => 
 const flat = (book) => book.flatMap((c) => c.paras.flat());
 const story = (book) => { const c = book.chapters.filter((x) => !x.front); return { ...book, chapters: c.length ? c : book.chapters }; };
 
-/** Runs a translator over texts, using and filling a store so that a stopped job can go on where it was. */
+/** Runs a translator over texts, using and filling a store so that a stopped job can go on where it was. work() may also keep() answers one by one. */
 async function withStore(texts, store, tag, work, signal) {
   const need = [...new Set(texts.filter((t) => !store.get(`${tag}\n${t}`)))];
   const step = 400;
   for (let i = 0; i < need.length; i += step) {
     signal?.throwIfAborted();
-    const part = need.slice(i, i + step); const got = await work(part, i, need.length);
-    part.forEach((t, k) => { if (got[k]) store.set(`${tag}\n${t}`, got[k]); });
+    const part = need.slice(i, i + step);
+    const keep = (k, answer) => { const key = `${tag}\n${part[k]}`; if (answer && store.get(key) !== answer) store.set(key, answer); };
+    (await work(part, i, need.length, keep)).forEach((answer, k) => keep(k, answer));
     await store.save?.();
   }
   signal?.throwIfAborted();
   return texts.map((t) => store.get(`${tag}\n${t}`) ?? '');
+}
+
+/** How the model wants each name written. Another run must get the same list, because the finished paragraphs were made with it. */
+async function wordList(names, { engine, from, to, store, signal }) {
+  const forms = await withStore(names, store, `${engine.name}|${from}|${to}|words`, async (part) => (await engine.words(part, { from, to, signal })).map((w) => w.to), signal);
+  return names.map((name, i) => ({ from: name, to: forms[i] }));
 }
 
 async function translateBook(book, { engine, from, to, glossary, style, store = new Map(), onProgress, signal }) {
@@ -1086,11 +1093,11 @@ async function translateBook(book, { engine, from, to, glossary, style, store = 
   const titled = book.chapters.filter((c) => !c.front);
   const paras = [...book.chapters.flatMap((c) => c.paras), ...titled.map((c) => c.title)]; let out;
   if (engine.paragraphs) {
-    glossary ??= await engine.words([...namesIn(paras).values()].sort((x, y) => y.times - x.times).slice(0, 150).map((n) => n.word), { from, to });
+    glossary ??= await wordList([...namesIn(paras).values()].sort((x, y) => y.times - x.times).slice(0, 150).map((n) => n.word), { engine, from, to, store, signal });
     const tag = `${engine.name}|${from}|${to}|${style ?? ''}|${JSON.stringify(glossary)}`;
-    out = await withStore(paras, store, tag, (part, at, all) => engine.paragraphs(part, { from, to, glossary, style, onProgress: (n) => onProgress?.('Translating', at + n, all) }), signal);
+    out = await withStore(paras, store, tag, (part, at, all, keep) => engine.paragraphs(part, { from, to, glossary, style, keep, signal, onProgress: (n) => onProgress?.('Translating', at + n, all) }), signal);
   } else {
-    const lines = paras.map(sentences); const got = await withStore(lines.flat(), store, `${engine.name}|${from}|${to}`, (part, at, all) => engine.translate(part, { from, to, signal, onProgress: (n) => onProgress?.('Translating', at + n, all) }), signal);
+    const lines = paras.map(sentences); const got = await withStore(lines.flat(), store, `${engine.name}|${from}|${to}`, (part, at, all, keep) => engine.translate(part, { from, to, keep, signal, onProgress: (n) => onProgress?.('Translating', at + n, all) }), signal);
     let i = 0; out = lines.map((l) => l.map(() => got[i++]).join(' '));
   }
   let i = 0;
@@ -1104,7 +1111,7 @@ async function examineBooks(source, target, { from, to, engine, glossary = [], s
   signal?.throwIfAborted();
   const a = split(story(source)); const b = split(story(target)); let back;
   if (engine) {
-    const lines = flat(b); const got = await withStore(lines, store, `${engine.name}|${to}|${from}`, (part, at, all) => engine.translate(part, { from: to, to: from, signal, onProgress: (n) => onProgress?.('Reading back', at + n, all) }), signal);
+    const lines = flat(b); const got = await withStore(lines, store, `${engine.name}|${to}|${from}`, (part, at, all, keep) => engine.translate(part, { from: to, to: from, keep, signal, onProgress: (n) => onProgress?.('Reading back', at + n, all) }), signal);
     let i = 0; back = b.map((c) => ({ paras: c.paras.map((p) => p.map(() => got[i++])) }));
   }
   onProgress?.('Matching', 0, 1);
@@ -1114,18 +1121,33 @@ async function examineBooks(source, target, { from, to, engine, glossary = [], s
   return { found: examine(matched, { english: from === 'en', glossary }), a, b, notReadBack };
 }
 
+/** What the model says is wrong with each pair, or FINE, or '' if it gave no answer. Answers are kept, so a stopped check does not pay for them again. */
+const FINE = 'OK';
+function judgePairs(pairs, { judge, from, to, store = new Map(), onProgress, signal }) {
+  // The same pair can be right in one place and wrong in another, so each place has its own number and is asked about.
+  const times = new Map();
+  const places = pairs.map((p) => { const pair = JSON.stringify(p); times.set(pair, (times.get(pair) ?? 0) + 1); return JSON.stringify([...p, times.get(pair)]); });
+  return withStore(places, store, `${judge.name}|${from}|${to}|meaning`, async (part, at, all, keep) => {
+    const { problems, unread } = await judge.judge(part.map((p) => JSON.parse(p).slice(0, 2)), {
+      from, to, signal, keep: (i, problem) => keep(i, problem || FINE), onProgress: (n) => onProgress?.('Checking the meaning', at + n, all),
+    });
+    return problems.map((problem, i) => (unread.includes(i) ? '' : problem || FINE));
+  }, signal);
+}
+
 /** Compares two books. engine: reads the translation back. judge: an AI model that also reads each pair. Both may be left out. */
 async function review(source, target, { judge, ...options } = {}) {
-  const { from, to, engine, onProgress } = options; const { found, a, b, notReadBack } = await examineBooks(source, target, options);
+  const { from, to, engine } = options; const { found, a, b, notReadBack } = await examineBooks(source, target, options);
   let judged = 0; let unread = 0;
   if (judge) {
     const pairs = found.rows.filter((r) => r.a.length && r.b.length);
-    const { problems, unread: none } = await judge.judge(pairs.map((r) => [r.a.join(' '), r.b.join(' ')]), { from, to, onProgress: (n, all) => onProgress?.('Checking the meaning', n, all) });
+    const answers = await judgePairs(pairs.map((r) => [r.a.join(' '), r.b.join(' ')]), { judge, ...options });
     const lead = (r, kind, say) => { r.reasons = [{ kind, say }, ...r.reasons.filter((x) => x.kind !== 'meaning')]; };
-    problems.forEach((p, i) => { if (p) { lead(pairs[i], 'model', p); pairs[i].chance = 1 - (1 - pairs[i].chance) * 0.04; } });
     const silent = 'The AI model gave no answer for this line.';
-    for (const i of none) { lead(pairs[i], 'unread', silent); pairs[i].chance = Math.max(pairs[i].chance, 0.5); }
-    judged = pairs.length - none.length; unread = none.length;
+    answers.forEach((answer, i) => {
+      if (!answer) { unread++; lead(pairs[i], 'unread', silent); pairs[i].chance = Math.max(pairs[i].chance, 0.5); } else if (answer !== FINE) { lead(pairs[i], 'model', answer); pairs[i].chance = 1 - (1 - pairs[i].chance) * 0.04; }
+    });
+    judged = pairs.length - unread;
   }
   return pack(found, a, { title: source.title, from, to, reader: engine?.name, rough: engine?.rough, judge: judge?.name, judged, unread, notReadBack, chaptersB: b.length });
 }

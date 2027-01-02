@@ -341,4 +341,25 @@ Cancel on the local page had a second half. The program behind it still finishes
 
 Not established: no author and no native reader has worked with the page yet, and it was not tried with a screen reader, in Firefox or in Safari. The sheets were tested with files made for the test, and not with Excel itself. An Excel set to French or German can open a file with commas in a single column. The page says what to do then. A real workbook (.xlsx) would avoid it.
 
-Still open from section 3: tracked moves (6), text boxes (7), UTF-16 files (8), and the provider and port problems (11 to 14).
+### Paid AI models
+
+Findings 11 to 14 are fixed. Looking at them showed four more problems, which are fixed too.
+
+| Before | Now |
+|---|---|
+| A second run sent every pair to the judge again (11) | Each answer is kept as it comes in. Only pairs without an answer are sent |
+| A paid translation that stopped was paid for again in full. The model made a new word list, often a little different, and the finished paragraphs belonged to the old one. In a try, 800 of 1,201 paragraphs were done and the second run sent all 1,201 | The word list is kept too. The second run sent the other 401 |
+| After one failed request the rest of the step was still sent, and the answers were thrown away. In a try, 26 more requests followed the failure | Nothing new is sent after a failure. What was under way is kept |
+| No time limit and no way to cancel (12) | 290 seconds for a request. What took longer is asked for once more, in two halves. Ctrl+C ends requests and waits at once. Work that came back is kept, with the free engine too |
+| Code errors for odd answers (13) | Plain messages, with what the service itself said. An odd answer is asked for only once more, since it may be billed |
+| A note from the judge that could not be read counted as "nothing wrong" | The lines are asked again, and then shown as not answered |
+| A stack trace for a port in use (14) | One line that says what to do. A port that is not a number is named too |
+| The size shown before a check was about a third too low, and no price was given | Within 7% of what was sent for five novels, and a price for Claude models |
+
+**The size and the price.** The size is that of the text and the instructions. It is turned into tokens with the figure in the provider's documentation, 2.5 million letters to a million tokens. That step could not be checked without a key. The model's thinking is billed and is not in the estimate. The prices are written in `src/cost.js` with the day they were looked up, so they have to be looked up again from time to time.
+
+**The default model.** `claude-opus-5-5` was checked against the documentation on 2 January 2027. It is still offered. The newest model of that kind, `claude-opus-5-6`, has the same price, and is refused for organisations that have agreed that nothing is kept. The default was left as it is, because there is no measurement that speaks for a change. Both can be chosen with `--model`.
+
+Not established: no request has been made to a real paid service, as no key was used. The tests use a stand-in on the same computer. How long a real answer takes, and how much a model thinks for a novel, is not known.
+
+Still open from section 3: tracked moves (6), text boxes (7), and UTF-16 files (8).

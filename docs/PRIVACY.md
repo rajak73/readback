@@ -28,7 +28,7 @@ The first time, Readback downloads the translation engine from npm and the langu
 | File | What it holds |
 |---|---|
 | `report.html` | The whole book and its translation, side by side |
-| `work.jsonl` | Lines already translated or read back, so that a stopped job can go on |
+| `work.jsonl` | Lines already translated or read back, and what a paid model said about each line, so that a stopped job can go on |
 | `translation.epub`, `translation.txt`, `words.csv` | Only when Readback made the translation |
 
 - These files are plain text, not encrypted. On macOS and Linux only your own account, and an administrator, can open them. On Windows they follow the rules of the folder they are in.
@@ -44,7 +44,7 @@ The first time, Readback downloads the translation engine from npm and the langu
 
 ## Paid AI models
 
-Nothing is sent unless you name a provider with `--provider` and confirm with `--yes`. Without `--yes`, Readback only shows the address and roughly how much text it would send.
+Nothing is sent unless you name a provider with `--provider` and confirm with `--yes`. Without `--yes`, Readback only shows the address, roughly how much text it would send, and for Claude models about what that costs. This is worked out on your computer.
 
 | Command | What is sent |
 |---|---|
@@ -52,4 +52,8 @@ Nothing is sent unless you name a provider with `--provider` and confirm with `-
 | `check --judge` | Each line of the book with its translation |
 | `check` without `--judge` | Nothing, unless the free engine lacks the language pair. Then the whole translation is sent to be read back |
 
-What the provider does with your text, and for how long it keeps it, is set by the provider's terms. Read them before you send an unpublished book. Your key is read from the environment, sent only to the address you chose, and never written to a file.
+What the provider does with your text, and for how long it keeps it, is set by the provider's terms. Read them before you send an unpublished book. For Anthropic, [its help page](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data) said on 2 January 2027 that text sent this way is deleted within 30 days, with exceptions that it lists. An organisation that has agreed with Anthropic that nothing is kept can use the default model, `claude-opus-5-5`. The newer `claude-opus-5-6` may refuse its requests, because that model requires the text to be kept for 30 days.
+
+If you stop a job with Ctrl+C, nothing more is sent. Up to four requests may be under way at that moment. The provider has their text, and may bill them.
+
+Your key is read from the environment, sent only to the address you chose, and never written to a file.

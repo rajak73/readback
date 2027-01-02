@@ -30,7 +30,11 @@ node src/cli.js check book.docx translation.epub --provider anthropic --judge
 node src/cli.js translate book.docx --to fr --provider anthropic
 ```
 
-Other services that speak the common `chat/completions` form work with `--provider compatible --url ... --model ...` and `READBACK_API_KEY`. The address must start with `https://`, unless it is on your own computer. The tool first shows how much text it would send, and starts only with `--yes`. The provider bills you, and the text of your book goes to them.
+Other services that speak the common `chat/completions` form work with `--provider compatible --url ... --model ...` and `READBACK_API_KEY`. The address must start with `https://`, unless it is on your own computer. The provider bills you, and the text of your book goes to them.
+
+The tool first shows how much text it would send and, for Claude models, about what that costs. It starts only with `--yes`. For *The War of the Worlds*, a novel of 60,000 words, it says about $2 for a check, and about $6 for a translation with its check. What the model uses to think comes on top and cannot be known beforehand. At the end you see what was really used.
+
+Ctrl+C stops a job. If you stop it, or the connection or your credit ends, give the same command again: it goes on where it was, and lines that were answered are not sent and paid for twice.
 
 ## What you get
 
